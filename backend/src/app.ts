@@ -15,6 +15,7 @@ import { publicCampaignsRouter } from './routes/public/campaigns';
 import { publicBannersRouter } from './routes/public/banners';
 import { publicSettingsRouter } from './routes/public/settings';
 import { publicDigitalOrdersRouter } from './routes/public/digitalOrders';
+import { publicEventoRouter } from './routes/public/evento';
 
 // Admin routes
 import { adminAuthRouter } from './routes/admin/auth';
@@ -95,6 +96,7 @@ app.use('/api/campaigns', publicCampaignsRouter);
 app.use('/api/banners', publicBannersRouter);
 app.use('/api/settings', publicSettingsRouter);
 app.use('/api/digital/orders', publicDigitalOrdersRouter);
+app.use('/api/evento', publicEventoRouter);
 
 // Mount Admin API
 app.use('/api/admin/auth', adminAuthRouter);

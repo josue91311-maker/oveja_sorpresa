@@ -271,3 +271,66 @@ model BusinessSettings {
   schedules       String?
   updatedAt       DateTime @updatedAt
 }
+
+// ═══════════════════════════════════════════
+// EVENTO ESPECIAL (8 DE DICIEMBRE)
+// ═══════════════════════════════════════════
+
+model EventConfig {
+  id              String   @id @default("evento-8dic")
+  titulo          String   @default("8 de Diciembre · Competencia de Equipos")
+  subtitulo       String   @default("Organización de equipos, mesas, vínculos familiares y sorteo en vivo")
+  fecha           String   @default("8 de Diciembre")
+  numMesas        Int      @default(10)
+  modoPastores    String   @default("MEZCLAR")
+  agruparVinculos Boolean  @default(true)
+  noAsistenJson   String?
+  actividadJson   String?
+  updatedAt       DateTime @updatedAt
+}
+
+model EventAttendee {
+  id                String   @id @default(cuid())
+  legacyId          Int?     @unique
+  nombre            String
+  total             Int      @default(1)
+  nombrados         Int      @default(0)
+  detalle           String   @default("Solo")
+  lider             Boolean  @default(false)
+  grupo             Int      @default(0)
+  esPastor          Boolean  @default(false)
+  familiaTag        String   @default("")
+  esTitularFamilia  Boolean  @default(false)
+  mesaNumero        Int?
+  separadoDeVinculo Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([grupo])
+  @@index([familiaTag])
+  @@index([mesaNumero])
+  @@index([esPastor])
+}
+
+model EventPrize {
+  id        String   @id @default(cuid())
+  nombre    String
+  entregado Boolean  @default(false)
+  orden     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EventWinner {
+  id          String   @id @default(cuid())
+  familyKey   String
+  familia     String
+  integrantes String
+  premio      String
+  equipo      String
+  color       String
+  mesa        String?
+  ganadoEn    DateTime @default(now())
+
+  @@index([familyKey])
+}
