@@ -230,6 +230,9 @@ export const EventoDashboard: React.FC = () => {
     });
 
     const allUnidades = buildFamilyUnits(people);
+    const totalFamilias = allUnidades.length; // solos + vinculados + de 2+
+    const totalVinculadas = allUnidades.filter((u) => Boolean(u.tag)).length;
+    const totalFam2SinVinculo = allUnidades.filter((u) => !u.tag && u.total >= 2).length;
     const totalPersonas = teamStats.reduce((s, x) => s + x.total, 0);
     const totalLideres = teamStats.reduce((s, x) => s + x.lideres, 0);
     const totalFam2 = teamStats.reduce((s, x) => s + x.fam2, 0);
@@ -315,6 +318,9 @@ export const EventoDashboard: React.FC = () => {
     return {
       teamStats,
       allUnidades,
+      totalFamilias,
+      totalVinculadas,
+      totalFam2SinVinculo,
       totalPersonas,
       totalLideres,
       totalFam2,
@@ -769,9 +775,12 @@ export const EventoDashboard: React.FC = () => {
                 <Home className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-2xl font-black text-slate-900 tabular-nums">{computed.totalFam2}</div>
-                <div className="text-xs font-semibold text-slate-500">
-                  Familias <span className="text-slate-400">(+{computed.totalSolos} solos)</span>
+                <div className="text-2xl font-black text-slate-900 tabular-nums">{computed.totalFamilias}</div>
+                <div className="text-[11px] font-semibold text-slate-500 leading-tight">
+                  Familias{' '}
+                  <span className="text-slate-400">
+                    ({computed.totalVinculadas} vínc. · {computed.totalFam2SinVinculo} de 2+ · {computed.totalSolos} solos)
+                  </span>
                 </div>
               </div>
             </div>
@@ -850,7 +859,7 @@ export const EventoDashboard: React.FC = () => {
                             <div>
                               <div className="text-3xl font-black text-slate-900 tabular-nums">{s.total}</div>
                               <div className="text-[11px] font-semibold text-slate-600 mt-0.5">
-                                {s.fam2} fam · {s.solos} solos
+                                {s.unidades.length} familias ({s.fam2} de 2+ · {s.solos} solos)
                               </div>
                             </div>
                             <button
@@ -1011,7 +1020,7 @@ export const EventoDashboard: React.FC = () => {
                           <div>
                             <div className="text-sm font-extrabold">{s.nombre}</div>
                             <div className="text-[11px] opacity-90">
-                              {s.lideres} líder · {s.fam2} fam · {s.solos} solos
+                              {s.lideres} líder · {s.unidades.length} familias ({s.solos} solos)
                             </div>
                           </div>
                           <span className="px-2.5 py-1 rounded-full bg-white/20 text-xs font-black">
@@ -1904,7 +1913,8 @@ export const EventoDashboard: React.FC = () => {
                           <th className="py-2.5 px-4">Equipo</th>
                           <th className="py-2.5 px-4 text-right">Líderes</th>
                           <th className="py-2.5 px-4 text-right">Titulares</th>
-                          <th className="py-2.5 px-4 text-right">Familias (2+)</th>
+                          <th className="py-2.5 px-4 text-right">Total Familias</th>
+                          <th className="py-2.5 px-4 text-right">De 2+</th>
                           <th className="py-2.5 px-4 text-right">Solos (1)</th>
                           <th className="py-2.5 px-4 text-right">Acomp. Nom.</th>
                           <th className="py-2.5 px-4 text-right">No Esp.</th>
@@ -1920,6 +1930,7 @@ export const EventoDashboard: React.FC = () => {
                             </td>
                             <td className="py-2.5 px-4 text-right">{s.lideres}</td>
                             <td className="py-2.5 px-4 text-right">{s.titulares}</td>
+                            <td className="py-2.5 px-4 text-right font-extrabold text-amber-800">{s.unidades.length}</td>
                             <td className="py-2.5 px-4 text-right">{s.fam2}</td>
                             <td className="py-2.5 px-4 text-right">{s.solos}</td>
                             <td className="py-2.5 px-4 text-right">{s.nombrados}</td>
@@ -1934,6 +1945,7 @@ export const EventoDashboard: React.FC = () => {
                           <td className="py-2.5 px-4">TOTAL EN EQUIPOS</td>
                           <td className="py-2.5 px-4 text-right">{computed.totalLideres}</td>
                           <td className="py-2.5 px-4 text-right">{state.people.length}</td>
+                          <td className="py-2.5 px-4 text-right text-amber-900">{computed.totalFamilias}</td>
                           <td className="py-2.5 px-4 text-right">{computed.totalFam2}</td>
                           <td className="py-2.5 px-4 text-right">{computed.totalSolos}</td>
                           <td className="py-2.5 px-4 text-right">{computed.totalNombrados}</td>
@@ -1945,6 +1957,7 @@ export const EventoDashboard: React.FC = () => {
                           <td className="py-2.5 px-4 font-bold text-violet-700">+ Pastores (aparte)</td>
                           <td className="py-2.5 px-4 text-right">—</td>
                           <td className="py-2.5 px-4 text-right">{state.pastors.length}</td>
+                          <td className="py-2.5 px-4 text-right font-bold text-violet-700">{state.pastors.length}</td>
                           <td className="py-2.5 px-4 text-right">
                             {state.pastors.filter((p) => p.total >= 2).length}
                           </td>
@@ -1965,6 +1978,9 @@ export const EventoDashboard: React.FC = () => {
                           <td className="py-2.5 px-4 text-right">{computed.totalLideres}</td>
                           <td className="py-2.5 px-4 text-right">
                             {state.people.length + state.pastors.length}
+                          </td>
+                          <td className="py-2.5 px-4 text-right">
+                            {computed.totalFamilias + state.pastors.length}
                           </td>
                           <td className="py-2.5 px-4 text-right">
                             {computed.totalFam2 + state.pastors.filter((p) => p.total >= 2).length}
