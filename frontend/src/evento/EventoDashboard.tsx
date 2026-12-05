@@ -15,12 +15,14 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Scale,
   Search,
   Shield,
   Shuffle,
   Trash2,
   Users,
+  UserX,
   X,
 } from 'lucide-react';
 import type {
@@ -371,11 +373,25 @@ export const EventoDashboard: React.FC = () => {
 
   const handleDeletePerson = async () => {
     const item = editPersonModal.item;
-    if (!item || !confirm(`¿Quitar a "${item.nombre}" del evento?`)) return;
+    if (!item || !confirm(`¿Eliminar definitivamente a "${item.nombre}" (sin enviarlo a No Asisten)?`)) return;
     await runAction(async () => {
       await eventoFetch(`/personas/${item.id}`, { method: 'DELETE' });
       setEditPersonModal({ open: false, esPastor: false, item: null });
-    }, `Quitado: ${item.nombre}`);
+    }, `Eliminado: ${item.nombre}`);
+  };
+
+  const handleMarkNotAttending = async (item: EventAttendee) => {
+    if (
+      !confirm(
+        `¿Marcar a "${item.nombre}" como "No va a ir"?\n\nSe sacará de su equipo, mesa, vínculos familiares, ruleta y API JSON, y quedará guardado en la lista de No Asisten.`
+      )
+    ) {
+      return;
+    }
+    await runAction(async () => {
+      await eventoFetch(`/personas/${item.id}/no-asiste`, { method: 'POST' });
+      setEditPersonModal({ open: false, esPastor: false, item: null });
+    }, `${item.nombre} movido a "No Asisten"`);
   };
 
   const openLinkModal = (prefillTag = '') => {
@@ -994,6 +1010,13 @@ export const EventoDashboard: React.FC = () => {
                                 >
                                   <Pencil className="w-3 h-3" />
                                 </button>
+                                <button
+                                  onClick={() => handleMarkNotAttending(a)}
+                                  className="p-1 rounded border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-800 cursor-pointer"
+                                  title="Marcar como No va a ir (sacar de todo y pasar a No Asisten)"
+                                >
+                                  <UserX className="w-3 h-3" />
+                                </button>
                                 <select
                                   value={a.grupo}
                                   onChange={(e) =>
@@ -1563,12 +1586,22 @@ export const EventoDashboard: React.FC = () => {
                                 {p.mesaNumero ? `Mesa ${p.mesaNumero}` : '—'}
                               </td>
                               <td className="py-2.5 px-4 text-right">
-                                <button
-                                  onClick={() => openEditPerson(p, false)}
-                                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold cursor-pointer"
-                                >
-                                  Editar
-                                </button>
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    onClick={() => openEditPerson(p, false)}
+                                    className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold cursor-pointer"
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    onClick={() => handleMarkNotAttending(p)}
+                                    className="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                    title="Sacar de equipos, mesas y vínculos y pasar a No Asisten"
+                                  >
+                                    <UserX className="w-3 h-3" />
+                                    <span>No va a ir</span>
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -1723,9 +1756,41 @@ export const EventoDashboard: React.FC = () => {
                       {state.config.noAsisten.map((name) => (
                         <span
                           key={name}
-                          className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-600"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700"
                         >
-                          {name}
+                          <span>{name}</span>
+                          <button
+                            onClick={() =>
+                              runAction(
+                                () =>
+                                  eventoFetch('/no-asisten/quitar', {
+                                    method: 'POST',
+                                    body: JSON.stringify({ nombre: name, restaurar: true }),
+                                  }),
+                                `${name} reingresado al evento`
+                              )
+                            }
+                            title="Volver a incluir en el evento"
+                            className="p-0.5 rounded hover:bg-emerald-100 text-emerald-700 cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() =>
+                              runAction(
+                                () =>
+                                  eventoFetch('/no-asisten/quitar', {
+                                    method: 'POST',
+                                    body: JSON.stringify({ nombre: name, restaurar: false }),
+                                  }),
+                                `${name} quitado de No Asisten`
+                              )
+                            }
+                            title="Quitar de esta lista"
+                            className="p-0.5 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
                         </span>
                       ))}
                     </div>
@@ -2183,15 +2248,25 @@ export const EventoDashboard: React.FC = () => {
                 </label>
               )}
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
                 {editPersonModal.item ? (
-                  <button
-                    onClick={handleDeletePerson}
-                    className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 font-bold hover:bg-rose-50 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Quitar</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleMarkNotAttending(editPersonModal.item!)}
+                      className="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-bold hover:bg-amber-100 inline-flex items-center gap-1 cursor-pointer"
+                      title="Saca de equipo, mesa y vínculos y guarda en lista No Asisten"
+                    >
+                      <UserX className="w-3.5 h-3.5" />
+                      <span>No va a ir</span>
+                    </button>
+                    <button
+                      onClick={handleDeletePerson}
+                      className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      title="Eliminar definitivamente"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 ) : (
                   <div />
                 )}

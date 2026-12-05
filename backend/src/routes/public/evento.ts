@@ -596,6 +596,106 @@ publicEventoRouter.delete('/personas/:id', async (req: Request, res: Response) =
   }
 });
 
+// Marcar como "No va a ir": saca de equipos, mesas, vínculos, ruleta y API JSON, y guarda en lista "No Asisten"
+publicEventoRouter.post('/personas/:id/no-asiste', async (req: Request, res: Response) => {
+  try {
+    const config = await ensureEventSeeded();
+    const { id } = req.params;
+    const existing = await prisma.eventAttendee.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ success: false, message: 'Integrante no encontrado' });
+      return;
+    }
+
+    const oldTag = (existing.familiaTag || '').trim();
+
+    // 1. Eliminar de EventAttendee (sale de equipos, mesas, vínculos, ruleta y API JSON)
+    await prisma.eventAttendee.delete({ where: { id } });
+
+    // 2. Si pertenecía a un vínculo familiar, limpiar si queda 1 solo o reasignar titular
+    if (oldTag) {
+      const remaining = await prisma.eventAttendee.findMany({ where: { esPastor: existing.esPastor } });
+      const sameTag = remaining.filter(
+        (p) => p.familiaTag.trim().toLowerCase() === oldTag.toLowerCase()
+      );
+      if (sameTag.length === 1) {
+        await prisma.eventAttendee.update({
+          where: { id: sameTag[0].id },
+          data: { familiaTag: '', esTitularFamilia: false, separadoDeVinculo: false },
+        });
+      } else if (sameTag.length > 1 && existing.esTitularFamilia) {
+        const nextTitular = selectFamilyTitular(sameTag);
+        await prisma.eventAttendee.update({
+          where: { id: nextTitular.id },
+          data: { esTitularFamilia: true },
+        });
+      }
+    }
+
+    // 3. Agregar a la lista de "No Asisten" en EventConfig (sin duplicados)
+    const noAsisten = parseJsonSafe<string[]>(config.noAsistenJson, INITIAL_NOT_ATTENDING);
+    const alreadyExists = noAsisten.some(
+      (n) => n.trim().toLowerCase() === existing.nombre.trim().toLowerCase()
+    );
+    if (!alreadyExists) {
+      noAsisten.unshift(existing.nombre);
+      await prisma.eventConfig.update({
+        where: { id: CONFIG_ID },
+        data: { noAsistenJson: JSON.stringify(noAsisten) },
+      });
+    }
+
+    await appendActivity(`No va a ir: ${existing.nombre} (movido a No Asisten)`, '#64748b');
+    res.json({ success: true, message: `${existing.nombre} movido a la lista de No Asisten` });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Quitar un nombre de la lista de "No Asisten" (opcionalmente devolverlo al evento)
+publicEventoRouter.post('/no-asisten/quitar', async (req: Request, res: Response) => {
+  try {
+    const config = await ensureEventSeeded();
+    const nombre = String(req.body?.nombre || '').trim();
+    const restaurar = !!req.body?.restaurar;
+    if (!nombre) {
+      res.status(400).json({ success: false, message: 'Nombre requerido' });
+      return;
+    }
+
+    const noAsisten = parseJsonSafe<string[]>(config.noAsistenJson, INITIAL_NOT_ATTENDING);
+    const updatedList = noAsisten.filter(
+      (n) => n.trim().toLowerCase() !== nombre.toLowerCase()
+    );
+    await prisma.eventConfig.update({
+      where: { id: CONFIG_ID },
+      data: { noAsistenJson: JSON.stringify(updatedList) },
+    });
+
+    if (restaurar) {
+      await prisma.eventAttendee.create({
+        data: {
+          nombre,
+          total: 1,
+          nombrados: 0,
+          detalle: 'Solo',
+          lider: false,
+          grupo: 0,
+          esPastor: false,
+          familiaTag: '',
+          esTitularFamilia: false,
+        },
+      });
+      await assignBalancedTables(config.numMesas, config.modoPastores, config.agruparVinculos, false, true);
+      await appendActivity(`Restaurado desde No Asisten: ${nombre}`, '#16a34a');
+    }
+
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // ═══════════════════════════════════════════════════════════
 // 4. EQUIPOS: MOVER Y REBALANCEAR / SORTEAR
 // ═══════════════════════════════════════════════════════════
