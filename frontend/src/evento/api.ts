@@ -1,3 +1,9 @@
+export interface CompanionItem {
+  nombre: string;
+  parentesco?: string;
+  nota?: string;
+}
+
 export interface EventAttendee {
   id: string;
   legacyId?: number | null;
@@ -5,6 +11,7 @@ export interface EventAttendee {
   total: number;
   nombrados: number;
   detalle: string;
+  acompanantesLista?: CompanionItem[];
   lider: boolean;
   grupo: number; // 0=Rojo, 1=Azul, 2=Amarillo, 3=Verde, 4=Pastores
   esPastor: boolean;
@@ -75,6 +82,7 @@ export interface AsistenteJsonItem {
   equipo: string;
   mesa: string;
   mesaNumero: number | null;
+  acompanantesDetalle: Array<CompanionItem & { acompanaA: string }>;
   integrantes: Array<{
     id: string;
     legacyId?: number | null;
@@ -82,6 +90,7 @@ export interface AsistenteJsonItem {
     personas: number;
     acompanantes: number;
     descripcion: string;
+    acompanantesDetalle: CompanionItem[];
     esTitular: boolean;
     esLider: boolean;
     mesa: string;

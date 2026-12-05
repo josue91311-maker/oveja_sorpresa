@@ -252,6 +252,79 @@ function selectFamilyTitular<T extends { esTitularFamilia: boolean; lider: boole
   return sorted[0];
 }
 
+interface CompanionItem {
+  nombre: string;
+  parentesco?: string;
+  nota?: string;
+}
+
+function sanitizeCompanions(raw: any): CompanionItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => ({
+      nombre: String(item?.nombre || '').trim(),
+      parentesco: String(item?.parentesco || '').trim(),
+      nota: String(item?.nota || '').trim(),
+    }))
+    .filter((c) => c.nombre.length > 0 || c.parentesco.length > 0);
+}
+
+function deriveCompanionsFromDetalle(detalle: string, total: number): CompanionItem[] {
+  const expected = Math.max(0, (total || 1) - 1);
+  if (expected === 0) return [];
+  const raw = (detalle || '').trim();
+  if (!raw || /^(solo|sola)/i.test(raw)) return [];
+
+  // Strip parenthetical "+N no esp." note from named list
+  const cleaned = raw.replace(/\(\s*\+\d+[^)]*\)/gi, '').replace(/\+\d+[^,]*/gi, '').trim();
+  const parts = cleaned
+    .split(/,| y /i)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && !/^(solo|sola|acompañante|no esp\.?)$/i.test(s));
+
+  const items: CompanionItem[] = parts.map((p) => ({
+    nombre: p,
+    parentesco: '',
+    nota: '',
+  }));
+
+  while (items.length < expected) {
+    items.push({ nombre: 'Acompañante por confirmar', parentesco: '', nota: '' });
+  }
+  return items.slice(0, expected);
+}
+
+function getAttendeeCompanions(attendee: {
+  acompanantesJson?: string | null;
+  detalle: string;
+  total: number;
+}): CompanionItem[] {
+  const parsed = parseJsonSafe<CompanionItem[]>(attendee.acompanantesJson, []);
+  if (Array.isArray(parsed) && parsed.length > 0) {
+    return sanitizeCompanions(parsed);
+  }
+  return deriveCompanionsFromDetalle(attendee.detalle, attendee.total);
+}
+
+function buildDetalleFromCompanions(
+  companions: CompanionItem[],
+  total: number,
+  fallbackDetalle: string
+): string {
+  if (companions.length === 0) {
+    return fallbackDetalle || (total <= 1 ? 'Solo' : `+${total - 1} acompañantes`);
+  }
+  const labels = companions.map((c) =>
+    c.nombre && c.parentesco
+      ? `${c.nombre} (${c.parentesco})`
+      : c.nombre || c.parentesco
+  );
+  const faltantes = Math.max(0, total - 1 - companions.length);
+  return faltantes > 0
+    ? `${labels.join(', ')} (+${faltantes} no esp.)`
+    : labels.join(', ');
+}
+
 function formatMesaLabel(mesaNumero: number | null, esPastor: boolean, modoPastores: string): string {
   if (esPastor && modoPastores === 'MESA_PASTORAL') return 'Mesa Pastoral';
   if (esPastor && modoPastores === 'EXCLUIR') return 'Sin asignar';
@@ -272,8 +345,13 @@ publicEventoRouter.get('/estado', async (_req: Request, res: Response) => {
       prisma.eventWinner.findMany({ orderBy: { ganadoEn: 'desc' } }),
     ]);
 
-    const people = allAttendees.filter((a) => !a.esPastor);
-    const pastors = allAttendees.filter((a) => a.esPastor);
+    const enriched = allAttendees.map((a) => ({
+      ...a,
+      acompanantesLista: sanitizeCompanions(parseJsonSafe<CompanionItem[]>(a.acompanantesJson, [])),
+    }));
+
+    const people = enriched.filter((a) => !a.esPastor);
+    const pastors = enriched.filter((a) => a.esPastor);
 
     res.json({
       success: true,
@@ -356,6 +434,15 @@ async function handleAsistentesJson(req: Request, res: Response) {
             : m.nombre;
         });
 
+        const acompanantesDetalle = members.flatMap((m) =>
+          getAttendeeCompanions(m).map((c) => ({
+            nombre: c.nombre,
+            parentesco: c.parentesco || '',
+            nota: c.nota || '',
+            acompanaA: m.nombre,
+          }))
+        );
+
         return {
           id: `FAM-${entry.key.replace(/\s+/g, '-')}`,
           nombre: titular.nombre,
@@ -372,6 +459,7 @@ async function handleAsistentesJson(req: Request, res: Response) {
           equipo: team.nombre,
           mesa: mesaStr,
           mesaNumero: mesaNum,
+          acompanantesDetalle,
           integrantes: members.map((m) => ({
             id: m.id,
             legacyId: m.legacyId,
@@ -379,6 +467,7 @@ async function handleAsistentesJson(req: Request, res: Response) {
             personas: m.total,
             acompanantes: Math.max(0, m.total - 1),
             descripcion: m.detalle,
+            acompanantesDetalle: getAttendeeCompanions(m),
             esTitular: m.id === titular.id,
             esLider: m.lider,
             mesa: formatMesaLabel(m.mesaNumero, m.esPastor, config.modoPastores),
@@ -389,6 +478,12 @@ async function handleAsistentesJson(req: Request, res: Response) {
         const p = entry.item;
         const team = getTeamMeta(p.grupo, p.esPastor);
         const mesaStr = formatMesaLabel(p.mesaNumero, p.esPastor, config.modoPastores);
+        const acompanantesDetalle = getAttendeeCompanions(p).map((c) => ({
+          nombre: c.nombre,
+          parentesco: c.parentesco || '',
+          nota: c.nota || '',
+          acompanaA: p.nombre,
+        }));
 
         return {
           id: `IND-${p.legacyId ?? p.id}`,
@@ -406,6 +501,7 @@ async function handleAsistentesJson(req: Request, res: Response) {
           equipo: team.nombre,
           mesa: mesaStr,
           mesaNumero: p.mesaNumero ?? null,
+          acompanantesDetalle,
           integrantes: [
             {
               id: p.id,
@@ -414,6 +510,7 @@ async function handleAsistentesJson(req: Request, res: Response) {
               personas: p.total,
               acompanantes: Math.max(0, p.total - 1),
               descripcion: p.detalle,
+              acompanantesDetalle: getAttendeeCompanions(p),
               esTitular: true,
               esLider: p.lider,
               mesa: mesaStr,
@@ -471,24 +568,33 @@ publicEventoRouter.get('/asistentes.json', handleAsistentesJson);
 publicEventoRouter.post('/personas', async (req: Request, res: Response) => {
   try {
     const config = await ensureEventSeeded();
-    const { nombre, total, nombrados, detalle, lider, grupo, esPastor, familiaTag } = req.body;
+    const { nombre, total, nombrados, detalle, lider, grupo, esPastor, familiaTag, acompanantesLista } = req.body;
     if (!nombre || !String(nombre).trim()) {
       res.status(400).json({ success: false, message: 'El nombre es obligatorio' });
       return;
     }
 
-    const totalNum = Math.max(1, parseInt(total, 10) || 1);
-    const nomNum = Math.min(totalNum - 1, Math.max(0, parseInt(nombrados, 10) || 0));
+    const cleanCompanions = sanitizeCompanions(acompanantesLista);
+    const totalNum = Math.max(1, parseInt(total, 10) || 1, cleanCompanions.length + 1);
+    const nomNum =
+      cleanCompanions.length > 0
+        ? Math.min(totalNum - 1, cleanCompanions.length)
+        : Math.min(totalNum - 1, Math.max(0, parseInt(nombrados, 10) || 0));
     const isPast = !!esPastor;
     const grp = isPast ? 4 : Math.max(0, Math.min(3, parseInt(grupo, 10) || 0));
     const cleanTag = String(familiaTag || '').trim();
+    const finalDetalle =
+      cleanCompanions.length > 0
+        ? buildDetalleFromCompanions(cleanCompanions, totalNum, String(detalle || '').trim())
+        : String(detalle || '').trim() || (totalNum === 1 ? 'Solo' : `+${totalNum - 1} acompañantes`);
 
     const created = await prisma.eventAttendee.create({
       data: {
         nombre: String(nombre).trim(),
         total: totalNum,
         nombrados: nomNum,
-        detalle: String(detalle || '').trim() || (totalNum === 1 ? 'Solo' : `+${totalNum - 1} acompañantes`),
+        detalle: finalDetalle,
+        acompanantesJson: cleanCompanions.length > 0 ? JSON.stringify(cleanCompanions) : null,
         lider: isPast ? false : !!lider,
         grupo: grp,
         esPastor: isPast,
@@ -533,11 +639,25 @@ publicEventoRouter.put('/personas/:id', async (req: Request, res: Response) => {
       return;
     }
 
-    const { nombre, total, nombrados, detalle, lider, grupo, familiaTag } = req.body;
-    const totalNum = Math.max(1, parseInt(total ?? existing.total, 10) || 1);
-    const nomNum = Math.min(totalNum - 1, Math.max(0, parseInt(nombrados ?? existing.nombrados, 10) || 0));
+    const { nombre, total, nombrados, detalle, lider, grupo, familiaTag, acompanantesLista } = req.body;
+    const hasCompanionsPayload = acompanantesLista !== undefined;
+    const cleanCompanions = hasCompanionsPayload ? sanitizeCompanions(acompanantesLista) : null;
+    const totalNum = Math.max(
+      1,
+      parseInt(total ?? existing.total, 10) || 1,
+      cleanCompanions ? cleanCompanions.length + 1 : 1
+    );
+    const nomNum =
+      cleanCompanions && cleanCompanions.length > 0
+        ? Math.min(totalNum - 1, cleanCompanions.length)
+        : Math.min(totalNum - 1, Math.max(0, parseInt(nombrados ?? existing.nombrados, 10) || 0));
     const grp = existing.esPastor ? 4 : Math.max(0, Math.min(3, parseInt(grupo ?? existing.grupo, 10) || 0));
     const cleanTag = familiaTag !== undefined ? String(familiaTag).trim() : existing.familiaTag;
+    const rawDetalle = detalle !== undefined ? String(detalle).trim() : existing.detalle;
+    const finalDetalle =
+      cleanCompanions && cleanCompanions.length > 0
+        ? buildDetalleFromCompanions(cleanCompanions, totalNum, rawDetalle)
+        : rawDetalle;
 
     const updated = await prisma.eventAttendee.update({
       where: { id },
@@ -545,7 +665,10 @@ publicEventoRouter.put('/personas/:id', async (req: Request, res: Response) => {
         nombre: nombre !== undefined ? String(nombre).trim() : existing.nombre,
         total: totalNum,
         nombrados: nomNum,
-        detalle: detalle !== undefined ? String(detalle).trim() : existing.detalle,
+        detalle: finalDetalle,
+        ...(hasCompanionsPayload
+          ? { acompanantesJson: cleanCompanions && cleanCompanions.length > 0 ? JSON.stringify(cleanCompanions) : null }
+          : {}),
         lider: existing.esPastor ? false : lider !== undefined ? !!lider : existing.lider,
         grupo: grp,
         familiaTag: cleanTag,

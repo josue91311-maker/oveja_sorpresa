@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type {
   AsistentesJsonResponse,
+  CompanionItem,
   EventAttendee,
   EventState,
 } from './api';
@@ -117,7 +118,16 @@ export const EventoDashboard: React.FC = () => {
     esPastor: boolean;
     item: EventAttendee | null;
   }>({ open: false, esPastor: false, item: null });
-  const [formPerson, setFormPerson] = useState({
+  const [formPerson, setFormPerson] = useState<{
+    nombre: string;
+    total: number;
+    nombrados: number;
+    grupo: number;
+    detalle: string;
+    familiaTag: string;
+    lider: boolean;
+    acompanantesLista: CompanionItem[];
+  }>({
     nombre: '',
     total: 1,
     nombrados: 0,
@@ -125,6 +135,7 @@ export const EventoDashboard: React.FC = () => {
     detalle: 'Solo',
     familiaTag: '',
     lider: false,
+    acompanantesLista: [],
   });
 
   const [linkModalOpen, setLinkModalOpen] = useState(false);
@@ -334,6 +345,13 @@ export const EventoDashboard: React.FC = () => {
         detalle: item.detalle,
         familiaTag: item.familiaTag || '',
         lider: item.lider,
+        acompanantesLista: Array.isArray(item.acompanantesLista)
+          ? item.acompanantesLista.map((c) => ({
+              nombre: c.nombre || '',
+              parentesco: c.parentesco || '',
+              nota: c.nota || '',
+            }))
+          : [],
       });
     } else {
       setFormPerson({
@@ -344,9 +362,41 @@ export const EventoDashboard: React.FC = () => {
         detalle: 'Solo',
         familiaTag: '',
         lider: false,
+        acompanantesLista: [],
       });
     }
     setEditPersonModal({ open: true, esPastor, item });
+  };
+
+  const addCompanionRow = () => {
+    setFormPerson((prev) => {
+      const nextList = [...prev.acompanantesLista, { nombre: '', parentesco: '', nota: '' }];
+      return {
+        ...prev,
+        acompanantesLista: nextList,
+        total: Math.max(prev.total, nextList.length + 1),
+        nombrados: nextList.length,
+      };
+    });
+  };
+
+  const importCompanionsFromText = () => {
+    setFormPerson((prev) => {
+      const cleaned = (prev.detalle || '')
+        .replace(/\(\s*\+\d+[^)]*\)/gi, '')
+        .replace(/\+\d+[^,]*/gi, '')
+        .trim();
+      const parts = cleaned
+        .split(/,| y /i)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0 && !/^(solo|sola)$/i.test(s));
+      const expected = Math.max(parts.length, Math.max(0, prev.total - 1));
+      const list: CompanionItem[] = [];
+      for (let i = 0; i < expected; i++) {
+        list.push({ nombre: '', parentesco: parts[i] || '', nota: '' });
+      }
+      return { ...prev, acompanantesLista: list, nombrados: list.length };
+    });
   };
 
   const handleSavePerson = async () => {
@@ -2125,10 +2175,10 @@ export const EventoDashboard: React.FC = () => {
           onClick={() => setEditPersonModal({ open: false, esPastor: false, item: null })}
         >
           <div
-            className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 bg-[#071C38] text-white flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-[#071C38] text-white flex items-center justify-between shrink-0">
               <strong className="text-sm">
                 {editPersonModal.item
                   ? editPersonModal.esPastor
@@ -2145,7 +2195,7 @@ export const EventoDashboard: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-5 space-y-3.5 text-xs">
+            <div className="p-5 space-y-3.5 text-xs overflow-y-auto">
               <div>
                 <label className="block font-bold text-slate-600 mb-1">Nombre</label>
                 <input
@@ -2210,7 +2260,7 @@ export const EventoDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-600 mb-1">Detalle de Acompañantes</label>
+                <label className="block font-bold text-slate-600 mb-1">Resumen de Acompañantes (texto general)</label>
                 <input
                   type="text"
                   value={formPerson.detalle}
@@ -2218,6 +2268,92 @@ export const EventoDashboard: React.FC = () => {
                   className="w-full px-3 py-2 rounded-lg border border-slate-300"
                   placeholder="Ej. mamá, papá (+1 no esp.)"
                 />
+              </div>
+
+              {/* Detalle uno por uno de acompañantes */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-extrabold text-slate-800">
+                      Quiénes van a acompañar ({formPerson.acompanantesLista.length})
+                    </div>
+                    <div className="text-[10.5px] text-slate-500">
+                      Se incluye detallado y agrupado en la API JSON (acompanantesDetalle)
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {formPerson.acompanantesLista.length === 0 && formPerson.total > 1 && (
+                      <button
+                        type="button"
+                        onClick={importCompanionsFromText}
+                        className="px-2 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-[10.5px] font-bold hover:bg-indigo-100 cursor-pointer"
+                      >
+                        Crear {formPerson.total - 1} filas
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={addCompanionRow}
+                      className="px-2.5 py-1 rounded-lg bg-[#0A2547] text-white text-[10.5px] font-bold hover:bg-[#133868] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Acompañante</span>
+                    </button>
+                  </div>
+                </div>
+
+                {formPerson.acompanantesLista.length > 0 ? (
+                  <div className="space-y-2">
+                    {formPerson.acompanantesLista.map((comp, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2 rounded-lg bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-[1fr_115px_auto] gap-1.5 items-center"
+                      >
+                        <input
+                          type="text"
+                          value={comp.nombre}
+                          onChange={(e) => {
+                            const next = [...formPerson.acompanantesLista];
+                            next[idx] = { ...next[idx], nombre: e.target.value };
+                            setFormPerson({ ...formPerson, acompanantesLista: next });
+                          }}
+                          placeholder={`Nombre acompañante #${idx + 1}`}
+                          className="px-2.5 py-1.5 rounded border border-slate-300 text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={comp.parentesco || ''}
+                          onChange={(e) => {
+                            const next = [...formPerson.acompanantesLista];
+                            next[idx] = { ...next[idx], parentesco: e.target.value };
+                            setFormPerson({ ...formPerson, acompanantesLista: next });
+                          }}
+                          placeholder="Parentesco (Mamá...)"
+                          className="px-2.5 py-1.5 rounded border border-slate-300 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = formPerson.acompanantesLista.filter((_, i) => i !== idx);
+                            setFormPerson({
+                              ...formPerson,
+                              acompanantesLista: next,
+                              nombrados: next.length,
+                            });
+                          }}
+                          className="p-1.5 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer justify-self-end"
+                          title="Quitar acompañante"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-400">
+                    Sin acompañantes detallados aún. Pulsa "+ Acompañante" para registrar nombre y parentesco de cada persona que irá con él/ella.
+                  </p>
+                )}
               </div>
 
               <div>

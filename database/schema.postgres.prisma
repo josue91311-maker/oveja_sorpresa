@@ -296,6 +296,7 @@ model EventAttendee {
   total             Int      @default(1)
   nombrados         Int      @default(0)
   detalle           String   @default("Solo")
+  acompanantesJson  String?
   lider             Boolean  @default(false)
   grupo             Int      @default(0)
   esPastor          Boolean  @default(false)
