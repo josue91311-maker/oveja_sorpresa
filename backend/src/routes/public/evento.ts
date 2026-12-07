@@ -52,9 +52,11 @@ async function appendActivity(texto: string, colorDot = '#1d4ed8') {
 interface TableUnit {
   key: string;
   tag: string;
+  grupo: number;
   members: Array<{
     id: string;
     total: number;
+    grupo: number;
     esPastor: boolean;
     familiaTag: string;
     mesaNumero: number | null;
@@ -67,6 +69,7 @@ function buildTableUnits(
   attendees: Array<{
     id: string;
     total: number;
+    grupo: number;
     esPastor: boolean;
     familiaTag: string;
     mesaNumero: number | null;
@@ -80,11 +83,12 @@ function buildTableUnits(
 
   for (const p of attendees) {
     if (p.esPastor && modoPastores !== 'MEZCLAR') continue;
+    const colorGroup = p.esPastor ? 4 : Math.max(0, Math.min(3, p.grupo || 0));
     const tag = (p.familiaTag || '').trim();
     if (agruparVinculos && tag && !p.separadoDeVinculo) {
       const k = 'TAG:' + tag.toLowerCase();
       if (!byTag.has(k)) {
-        const u: TableUnit = { key: k, tag, members: [], total: 0 };
+        const u: TableUnit = { key: k, tag, grupo: colorGroup, members: [], total: 0 };
         byTag.set(k, u);
         units.push(u);
       }
@@ -95,6 +99,7 @@ function buildTableUnits(
       units.push({
         key: 'ID:' + p.id,
         tag: '',
+        grupo: colorGroup,
         members: [p],
         total: p.total || 1,
       });
@@ -108,7 +113,8 @@ async function assignBalancedTables(
   modoPastores: string,
   agruparVinculos: boolean,
   aleatorio = false,
-  onlyMissing = false
+  onlyMissing = false,
+  combinarColores = false
 ) {
   const all = await prisma.eventAttendee.findMany({
     orderBy: [{ legacyId: 'asc' }, { nombre: 'asc' }],
@@ -117,6 +123,8 @@ async function assignBalancedTables(
   const n = Math.max(1, Math.min(40, numMesas || 10));
   const units = buildTableUnits(all, modoPastores, agruparVinculos);
   const sums = Array(n).fill(0);
+  const colorPeople: number[][] = Array.from({ length: n }, () => [0, 0, 0, 0, 0]);
+  const colorUnits: number[][] = Array.from({ length: n }, () => [0, 0, 0, 0, 0]);
   const updates: Array<{ id: string; mesaNumero: number | null }> = [];
 
   // Handle pastors if not mixed
@@ -140,6 +148,8 @@ async function assignBalancedTables(
       const existingMesa = u.members[0]?.mesaNumero;
       if (typeof existingMesa === 'number' && existingMesa >= 1 && existingMesa <= n) {
         sums[existingMesa - 1] += u.total;
+        colorPeople[existingMesa - 1][u.grupo] += u.total;
+        colorUnits[existingMesa - 1][u.grupo] += 1;
         // Ensure all members in the linked unit share the exact same mesa
         for (const m of u.members) {
           if (m.mesaNumero !== existingMesa) {
@@ -165,12 +175,30 @@ async function assignBalancedTables(
   }
 
   for (const u of toAssign) {
-    let minIdx = 0;
-    for (let i = 1; i < n; i++) {
-      if (sums[i] < sums[minIdx]) minIdx = i;
+    let bestIdx = 0;
+    if (combinarColores) {
+      const minSum = Math.min(...sums);
+      let bestScore = Infinity;
+      for (let i = 0; i < n; i++) {
+        const score =
+          (sums[i] - minSum) * 2.5 +
+          colorPeople[i][u.grupo] * 3.0 +
+          colorUnits[i][u.grupo] * 4.0 +
+          sums[i] * 0.15;
+        if (score < bestScore) {
+          bestScore = score;
+          bestIdx = i;
+        }
+      }
+    } else {
+      for (let i = 1; i < n; i++) {
+        if (sums[i] < sums[bestIdx]) bestIdx = i;
+      }
     }
-    const mesaNum = minIdx + 1;
-    sums[minIdx] += u.total;
+    const mesaNum = bestIdx + 1;
+    sums[bestIdx] += u.total;
+    colorPeople[bestIdx][u.grupo] += u.total;
+    colorUnits[bestIdx][u.grupo] += 1;
     for (const m of u.members) {
       updates.push({ id: m.id, mesaNumero: mesaNum });
     }
@@ -1056,12 +1084,25 @@ publicEventoRouter.post('/mesas/config', async (req: Request, res: Response) => 
       await prisma.eventAttendee.updateMany({ data: { separadoDeVinculo: false } });
     }
 
+    const combinarColores = !!req.body?.combinarColores;
     const shouldRebalance =
       req.body.numMesas !== undefined || req.body.modoPastores !== undefined;
-    await assignBalancedTables(numMesas, modoPastores, agruparVinculos, false, !shouldRebalance);
+    await assignBalancedTables(
+      numMesas,
+      modoPastores,
+      agruparVinculos,
+      false,
+      !shouldRebalance,
+      combinarColores
+    );
 
     if (req.body.numMesas !== undefined) {
-      await appendActivity(`Configurado a ${numMesas} mesas`, '#2563eb');
+      await appendActivity(
+        combinarColores
+          ? `Configurado a ${numMesas} mesas combinando colores`
+          : `Configurado a ${numMesas} mesas`,
+        '#2563eb'
+      );
     }
 
     res.json({ success: true });
@@ -1074,12 +1115,20 @@ publicEventoRouter.post('/mesas/repartir', async (req: Request, res: Response) =
   try {
     const cfg = await ensureEventSeeded();
     const aleatorio = !!req.body?.aleatorio;
-    await assignBalancedTables(cfg.numMesas, cfg.modoPastores, cfg.agruparVinculos, aleatorio, false);
+    const combinarColores = !!req.body?.combinarColores;
+    await assignBalancedTables(
+      cfg.numMesas,
+      cfg.modoPastores,
+      cfg.agruparVinculos,
+      aleatorio,
+      false,
+      combinarColores
+    );
     await appendActivity(
       aleatorio
-        ? `Familias mezcladas en ${cfg.numMesas} mesas`
-        : `Mesas balanceadas (${cfg.numMesas} mesas)`,
-      '#d97706'
+        ? `Familias mezcladas${combinarColores ? ' combinando colores' : ''} en ${cfg.numMesas} mesas`
+        : `Mesas balanceadas${combinarColores ? ' combinando colores' : ''} (${cfg.numMesas} mesas)`,
+      combinarColores ? '#7c3aed' : '#d97706'
     );
     res.json({ success: true });
   } catch (err: any) {

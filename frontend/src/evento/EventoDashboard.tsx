@@ -8,16 +8,19 @@ import {
   Crown,
   Download,
   ExternalLink,
+  Eye,
   Home,
   LayoutGrid,
   Link2,
   Menu,
+  Palette,
   Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Scale,
   Search,
+  Share2,
   Shield,
   Shuffle,
   Trash2,
@@ -106,6 +109,13 @@ export const EventoDashboard: React.FC = () => {
   const [searchMesas, setSearchMesas] = useState('');
   const [searchDir, setSearchDir] = useState('');
   const [filterDirEquipo, setFilterDirEquipo] = useState<number>(-1);
+  const [combinarColores, setCombinarColores] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('evento_combinar_colores') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Drag & swap states
   const [draggedPersonId, setDraggedPersonId] = useState<string | null>(null);
@@ -307,7 +317,14 @@ export const EventoDashboard: React.FC = () => {
       const num = i + 1;
       const uList = tableUnits.filter((u) => u.mesaNumero === num);
       const sillas = uList.reduce((s, u) => s + u.total, 0);
-      return { num, uList, sillas };
+      const colorTotals = [0, 0, 0, 0, 0];
+      for (const u of uList) {
+        for (const mb of u.members) {
+          const idx = mb.esPastor ? 4 : Math.max(0, Math.min(3, mb.grupo || 0));
+          colorTotals[idx] += mb.total;
+        }
+      }
+      return { num, uList, sillas, colorTotals };
     });
 
     const totalSentados = mesas.reduce((s, m) => s + m.sillas, 0);
@@ -554,6 +571,20 @@ export const EventoDashboard: React.FC = () => {
     navigator.clipboard?.writeText(lines.join('\n')).then(() => showToast('Mesas copiadas para WhatsApp'));
   };
 
+  const getPublicViewUrl = (tab?: 'mesas' | 'equipos') => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const base = `${origin}/evento/vista`;
+    return tab ? `${base}?tab=${tab}` : base;
+  };
+
+  const copyPublicViewLink = (tab?: 'mesas' | 'equipos') => {
+    const url = getPublicViewUrl(tab);
+    navigator.clipboard
+      ?.writeText(url)
+      .then(() => showToast('Link público copiado para compartir'))
+      .catch(() => showToast(url));
+  };
+
   if (loading || !state || !computed) {
     return (
       <div className="min-h-screen bg-[#EEF3F9] flex items-center justify-center p-6">
@@ -663,7 +694,17 @@ export const EventoDashboard: React.FC = () => {
               </button>
             ))}
 
-            <div className="pt-3 mt-3 border-t border-white/10">
+            <div className="pt-3 mt-3 border-t border-white/10 space-y-1.5">
+              <a
+                href="/evento/vista"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30 transition-colors"
+              >
+                <Eye className="w-4 h-4 text-emerald-300" />
+                <span>Vista Pública (Mesas y Colores)</span>
+                <ExternalLink className="w-3.5 h-3.5 ml-auto opacity-80 shrink-0" />
+              </a>
               <a
                 href="/evento/ruleta"
                 className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 transition-colors"
@@ -735,6 +776,24 @@ export const EventoDashboard: React.FC = () => {
                   <Plus className="w-3.5 h-3.5" />
                   <span>Agregar Persona</span>
                 </button>
+                <button
+                  onClick={() => copyPublicViewLink()}
+                  className="px-3.5 py-2 rounded-full bg-emerald-50 border border-emerald-400 text-emerald-900 text-xs font-bold hover:bg-emerald-100 shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  title="Copiar enlace público para que otras personas vean mesas y grupos de colores"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Copiar Link Público</span>
+                </button>
+                <a
+                  href="/evento/vista"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-full bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5"
+                >
+                  <Eye className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Vista Pública</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
                 <a
                   href="/evento/ruleta"
                   className="px-3.5 py-2 rounded-full bg-amber-100 border border-amber-400 text-amber-950 text-xs font-bold hover:bg-amber-200 shadow-xs inline-flex items-center gap-1.5"
@@ -973,6 +1032,13 @@ export const EventoDashboard: React.FC = () => {
                       <Copy className="w-3.5 h-3.5" />
                       <span>Copiar Equipos WhatsApp</span>
                     </button>
+                    <button
+                      onClick={() => copyPublicViewLink('equipos')}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-bold text-emerald-800 hover:bg-emerald-100 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Copiar Link Público</span>
+                    </button>
                   </div>
                 </div>
 
@@ -1132,6 +1198,23 @@ export const EventoDashboard: React.FC = () => {
                       <Copy className="w-3.5 h-3.5" />
                       <span>Copiar Mesas WhatsApp</span>
                     </button>
+                    <button
+                      onClick={() => copyPublicViewLink('mesas')}
+                      className="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/50 hover:bg-emerald-500/35 text-emerald-100 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Copiar link público para compartir cómo se agruparon las mesas y colores"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Copiar Link Vista</span>
+                    </button>
+                    <a
+                      href="/evento/vista?tab=mesas"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold inline-flex items-center gap-1"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Ver Vista</span>
+                    </a>
                   </div>
                 </div>
 
@@ -1151,9 +1234,9 @@ export const EventoDashboard: React.FC = () => {
                             () =>
                               eventoFetch('/mesas/config', {
                                 method: 'POST',
-                                body: JSON.stringify({ numMesas: v }),
+                                body: JSON.stringify({ numMesas: v, combinarColores }),
                               }),
-                            `Repartido en ${v} mesas`
+                            `Repartido en ${v} mesas${combinarColores ? ' combinando colores' : ''}`
                           );
                         }}
                         className="w-12 text-center text-xs font-extrabold border border-slate-300 rounded-md py-0.5"
@@ -1166,9 +1249,9 @@ export const EventoDashboard: React.FC = () => {
                               () =>
                                 eventoFetch('/mesas/config', {
                                   method: 'POST',
-                                  body: JSON.stringify({ numMesas: preset }),
+                                  body: JSON.stringify({ numMesas: preset, combinarColores }),
                                 }),
-                              `Repartido en ${preset} mesas`
+                              `Repartido en ${preset} mesas${combinarColores ? ' combinando colores' : ''}`
                             )
                           }
                           className={`px-2 py-0.5 rounded text-[11px] font-bold border cursor-pointer ${
@@ -1189,7 +1272,7 @@ export const EventoDashboard: React.FC = () => {
                           () =>
                             eventoFetch('/mesas/config', {
                               method: 'POST',
-                              body: JSON.stringify({ modoPastores: e.target.value }),
+                              body: JSON.stringify({ modoPastores: e.target.value, combinarColores }),
                             }),
                           'Modo de pastores actualizado'
                         )
@@ -1210,7 +1293,7 @@ export const EventoDashboard: React.FC = () => {
                             () =>
                               eventoFetch('/mesas/config', {
                                 method: 'POST',
-                                body: JSON.stringify({ agruparVinculos: e.target.checked }),
+                                body: JSON.stringify({ agruparVinculos: e.target.checked, combinarColores }),
                               }),
                             e.target.checked
                               ? 'Vínculos familiares unidos en mesas'
@@ -1221,12 +1304,49 @@ export const EventoDashboard: React.FC = () => {
                       <span>Unir vínculos</span>
                     </label>
 
+                    <label
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border transition-colors ${
+                        combinarColores
+                          ? 'bg-violet-50 border-violet-400 text-violet-900'
+                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                      title="Al asignar o balancear mesas, combina equilibradamente los 4 colores de equipo en cada mesa"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={combinarColores}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setCombinarColores(checked);
+                          try {
+                            localStorage.setItem('evento_combinar_colores', String(checked));
+                          } catch {}
+                          runAction(
+                            () =>
+                              eventoFetch('/mesas/repartir', {
+                                method: 'POST',
+                                body: JSON.stringify({ aleatorio: false, combinarColores: checked }),
+                              }),
+                            checked
+                              ? 'Mesas reasignadas combinando colores de equipo'
+                              : 'Mesas balanceadas por cantidad de sillas'
+                          );
+                        }}
+                      />
+                      <Palette className="w-3.5 h-3.5 text-violet-600" />
+                      <span>Combinar por colores</span>
+                    </label>
+
                     <button
                       disabled={busy}
                       onClick={() =>
                         runAction(
-                          () => eventoFetch('/mesas/repartir', { method: 'POST', body: JSON.stringify({ aleatorio: true }) }),
-                          'Mesas mezcladas'
+                          () =>
+                            eventoFetch('/mesas/repartir', {
+                              method: 'POST',
+                              body: JSON.stringify({ aleatorio: true, combinarColores }),
+                            }),
+                          combinarColores ? 'Mesas mezcladas combinando colores' : 'Mesas mezcladas'
                         )
                       }
                       className="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-400 text-amber-950 text-xs font-bold hover:bg-amber-200 cursor-pointer"
@@ -1237,8 +1357,12 @@ export const EventoDashboard: React.FC = () => {
                       disabled={busy}
                       onClick={() =>
                         runAction(
-                          () => eventoFetch('/mesas/repartir', { method: 'POST', body: JSON.stringify({ aleatorio: false }) }),
-                          'Mesas balanceadas'
+                          () =>
+                            eventoFetch('/mesas/repartir', {
+                              method: 'POST',
+                              body: JSON.stringify({ aleatorio: false, combinarColores }),
+                            }),
+                          combinarColores ? 'Mesas balanceadas combinando colores' : 'Mesas balanceadas'
                         )
                       }
                       className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-100 cursor-pointer"
@@ -1366,14 +1490,47 @@ export const EventoDashboard: React.FC = () => {
                         }}
                         className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col"
                       >
-                        <div className="px-4 py-3 bg-gradient-to-r from-[#0B2545] to-[#194A84] text-white flex items-center justify-between">
-                          <div>
-                            <div className="text-sm font-extrabold">Mesa {m.num}</div>
-                            <div className="text-[11px] opacity-85">{m.uList.length} grupo(s)</div>
+                        <div className="px-4 py-3 bg-gradient-to-r from-[#0B2545] to-[#194A84] text-white space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="text-sm font-extrabold">Mesa {m.num}</div>
+                              <div className="text-[11px] opacity-85">{m.uList.length} grupo(s)</div>
+                            </div>
+                            <span className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-black">
+                              {m.sillas} sillas
+                            </span>
                           </div>
-                          <span className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-black">
-                            {m.sillas} sillas
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">
+                            {TEAM_META.map((tm) => {
+                              const cnt = m.colorTotals[tm.id] || 0;
+                              if (cnt === 0) return null;
+                              return (
+                                <span
+                                  key={tm.id}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-white"
+                                  title={`${tm.nombre}: ${cnt} personas`}
+                                >
+                                  <span
+                                    className="w-2 h-2 rounded-full ring-1 ring-white/70"
+                                    style={{ backgroundColor: tm.hex }}
+                                  />
+                                  <span>{cnt}</span>
+                                </span>
+                              );
+                            })}
+                            {m.colorTotals[4] > 0 && (
+                              <span
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-violet-400/25 text-[10px] font-bold text-violet-100"
+                                title={`Pastores: ${m.colorTotals[4]} personas`}
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-full ring-1 ring-white/70"
+                                  style={{ backgroundColor: PASTOR_META.hex }}
+                                />
+                                <span>{m.colorTotals[4]}</span>
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="divide-y divide-slate-100 flex-1">
