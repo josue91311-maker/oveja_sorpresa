@@ -174,33 +174,140 @@ async function assignBalancedTables(
     }
   }
 
-  for (const u of toAssign) {
-    let bestIdx = 0;
-    if (combinarColores) {
-      const minSum = Math.min(...sums);
-      let bestScore = Infinity;
-      for (let i = 0; i < n; i++) {
-        const score =
-          (sums[i] - minSum) * 2.5 +
-          colorPeople[i][u.grupo] * 3.0 +
-          colorUnits[i][u.grupo] * 4.0 +
-          sums[i] * 0.15;
-        if (score < bestScore) {
-          bestScore = score;
-          bestIdx = i;
+  if (combinarColores && !onlyMissing) {
+    // Group tables by team color (0=Rojo, 1=Azul, 2=Amarillo, 3=Verde)
+    const teamUnitsByColor: TableUnit[][] = [[], [], [], []];
+    const pastorUnits: TableUnit[] = [];
+
+    for (const u of toAssign) {
+      if (u.grupo >= 0 && u.grupo <= 3) {
+        teamUnitsByColor[u.grupo].push(u);
+      } else {
+        pastorUnits.push(u);
+      }
+    }
+
+    const activeColors = [0, 1, 2, 3].filter((c) => teamUnitsByColor[c].length > 0);
+    const colorTotals = activeColors.map((c) => ({
+      color: c,
+      people: teamUnitsByColor[c].reduce((s, u) => s + u.total, 0),
+    }));
+
+    // Assign contiguous table indices to each color
+    const colorTableIndices = new Map<number, number[]>();
+
+    if (activeColors.length > 0 && n >= activeColors.length) {
+      const alloc = new Map<number, number>();
+      for (const ct of colorTotals) alloc.set(ct.color, 1);
+      let remaining = n - activeColors.length;
+
+      while (remaining > 0) {
+        let bestColor = colorTotals[0].color;
+        let bestAvg = -1;
+        for (const ct of colorTotals) {
+          const avg = ct.people / (alloc.get(ct.color) || 1);
+          if (avg > bestAvg) {
+            bestAvg = avg;
+            bestColor = ct.color;
+          }
+        }
+        alloc.set(bestColor, (alloc.get(bestColor) || 1) + 1);
+        remaining--;
+      }
+
+      let cursor = 0;
+      for (const c of activeColors) {
+        const count = alloc.get(c) || 1;
+        const indices: number[] = [];
+        for (let k = 0; k < count && cursor < n; k++) {
+          indices.push(cursor++);
+        }
+        colorTableIndices.set(c, indices);
+      }
+    } else if (activeColors.length > 0) {
+      // Fewer tables than colors: pack whole colors into the n tables
+      const bucketSums = Array(n).fill(0);
+      const sortedColors = [...colorTotals].sort((a, b) => b.people - a.people);
+      for (const ct of sortedColors) {
+        let minB = 0;
+        for (let i = 1; i < n; i++) {
+          if (bucketSums[i] < bucketSums[minB]) minB = i;
+        }
+        bucketSums[minB] += ct.people;
+        colorTableIndices.set(ct.color, [minB]);
+      }
+    }
+
+    // Balance each color's units across its own dedicated tables
+    for (const c of activeColors) {
+      const indices = colorTableIndices.get(c) || [0];
+      const unitsForColor = [...teamUnitsByColor[c]];
+      if (aleatorio) {
+        for (let i = unitsForColor.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [unitsForColor[i], unitsForColor[j]] = [unitsForColor[j], unitsForColor[i]];
+        }
+        unitsForColor.sort((a, b) => (b.total >= 4 || a.total >= 4 ? b.total - a.total : 0));
+      } else {
+        unitsForColor.sort((a, b) => b.total - a.total);
+      }
+
+      for (const u of unitsForColor) {
+        let bestIdx = indices[0];
+        for (const idx of indices) {
+          if (sums[idx] < sums[bestIdx]) bestIdx = idx;
+        }
+        const mesaNum = bestIdx + 1;
+        sums[bestIdx] += u.total;
+        colorPeople[bestIdx][u.grupo] += u.total;
+        colorUnits[bestIdx][u.grupo] += 1;
+        for (const m of u.members) {
+          updates.push({ id: m.id, mesaNumero: mesaNum });
         }
       }
-    } else {
+    }
+
+    // Place pastors (if MEZCLAR) into tables with fewest total chairs
+    pastorUnits.sort((a, b) => b.total - a.total);
+    for (const u of pastorUnits) {
+      let bestIdx = 0;
       for (let i = 1; i < n; i++) {
         if (sums[i] < sums[bestIdx]) bestIdx = i;
       }
+      const mesaNum = bestIdx + 1;
+      sums[bestIdx] += u.total;
+      colorPeople[bestIdx][u.grupo] += u.total;
+      colorUnits[bestIdx][u.grupo] += 1;
+      for (const m of u.members) {
+        updates.push({ id: m.id, mesaNumero: mesaNum });
+      }
     }
-    const mesaNum = bestIdx + 1;
-    sums[bestIdx] += u.total;
-    colorPeople[bestIdx][u.grupo] += u.total;
-    colorUnits[bestIdx][u.grupo] += 1;
-    for (const m of u.members) {
-      updates.push({ id: m.id, mesaNumero: mesaNum });
+  } else {
+    for (const u of toAssign) {
+      let bestIdx = 0;
+      if (combinarColores && u.grupo >= 0 && u.grupo <= 3) {
+        // onlyMissing=true: prefer a table that already has this color (with fewest chairs)
+        const sameColorTables: number[] = [];
+        for (let i = 0; i < n; i++) {
+          if (colorUnits[i][u.grupo] > 0) sameColorTables.push(i);
+        }
+        const candidates = sameColorTables.length > 0 ? sameColorTables : Array.from({ length: n }, (_, i) => i);
+        bestIdx = candidates[0];
+        for (const idx of candidates) {
+          if (sums[idx] < sums[bestIdx]) bestIdx = idx;
+        }
+      } else {
+        for (let i = 1; i < n; i++) {
+          if (sums[i] < sums[bestIdx]) bestIdx = i;
+        }
+      }
+      const mesaNum = bestIdx + 1;
+      sums[bestIdx] += u.total;
+      colorPeople[bestIdx][u.grupo] += u.total;
+      colorUnits[bestIdx][u.grupo] += 1;
+      for (const m of u.members) {
+        updates.push({ id: m.id, mesaNumero: mesaNum });
+      }
     }
   }
 

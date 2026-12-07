@@ -1310,7 +1310,7 @@ export const EventoDashboard: React.FC = () => {
                           ? 'bg-violet-50 border-violet-400 text-violet-900'
                           : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
                       }`}
-                      title="Al asignar o balancear mesas, combina equilibradamente los 4 colores de equipo en cada mesa"
+                      title="Agrupa las mesas por color de equipo (cada mesa queda asignada a un color)"
                     >
                       <input
                         type="checkbox"
@@ -1328,13 +1328,13 @@ export const EventoDashboard: React.FC = () => {
                                 body: JSON.stringify({ aleatorio: false, combinarColores: checked }),
                               }),
                             checked
-                              ? 'Mesas reasignadas combinando colores de equipo'
-                              : 'Mesas balanceadas por cantidad de sillas'
+                              ? 'Mesas agrupadas por color de equipo'
+                              : 'Mesas balanceadas mezclando todos los equipos'
                           );
                         }}
                       />
                       <Palette className="w-3.5 h-3.5 text-violet-600" />
-                      <span>Combinar por colores</span>
+                      <span>Agrupar mesas por color</span>
                     </label>
 
                     <button
@@ -1468,6 +1468,9 @@ export const EventoDashboard: React.FC = () => {
                     });
                     if (q && filtered.length === 0) return null;
 
+                    const presentTeamColors = TEAM_META.filter((tm) => (m.colorTotals[tm.id] || 0) > 0);
+                    const singleColor = presentTeamColors.length === 1 ? presentTeamColors[0] : null;
+
                     return (
                       <div
                         key={m.num}
@@ -1488,15 +1491,30 @@ export const EventoDashboard: React.FC = () => {
                             setDraggedTableUnit(null);
                           }
                         }}
-                        className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col"
+                        className="bg-white border rounded-2xl overflow-hidden shadow-xs flex flex-col"
+                        style={singleColor ? { borderColor: singleColor.softBorder } : undefined}
                       >
-                        <div className="px-4 py-3 bg-gradient-to-r from-[#0B2545] to-[#194A84] text-white space-y-2">
+                        <div
+                          className="px-4 py-3 text-white space-y-2"
+                          style={
+                            singleColor
+                              ? { background: `linear-gradient(135deg, ${singleColor.hex}, ${singleColor.text})` }
+                              : { background: 'linear-gradient(to right, #0B2545, #194A84)' }
+                          }
+                        >
                           <div className="flex items-center justify-between">
                             <div>
-                              <div className="text-sm font-extrabold">Mesa {m.num}</div>
+                              <div className="text-sm font-extrabold flex items-center gap-1.5">
+                                <span>Mesa {m.num}</span>
+                                {singleColor && (
+                                  <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wide">
+                                    {singleColor.nombre}
+                                  </span>
+                                )}
+                              </div>
                               <div className="text-[11px] opacity-85">{m.uList.length} grupo(s)</div>
                             </div>
-                            <span className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-black">
+                            <span className="px-2.5 py-1 rounded-full bg-white/20 border border-white/30 text-white text-xs font-black">
                               {m.sillas} sillas
                             </span>
                           </div>

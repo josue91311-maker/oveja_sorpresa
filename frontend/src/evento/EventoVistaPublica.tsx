@@ -478,18 +478,36 @@ export const EventoVistaPublica: React.FC = () => {
 
                 if ((q || colorFilter !== -1) && filteredUnits.length === 0) return null;
 
+                const presentTeamColors = TEAM_META.filter((tm) => (m.colorTotals[tm.id] || 0) > 0);
+                const singleColor = presentTeamColors.length === 1 ? presentTeamColors[0] : null;
+
                 return (
                   <div
                     key={m.num}
-                    className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col"
+                    className="bg-white border rounded-2xl overflow-hidden shadow-xs flex flex-col"
+                    style={singleColor ? { borderColor: singleColor.softBorder } : undefined}
                   >
-                    <div className="px-4 py-3 bg-gradient-to-r from-[#0B2545] to-[#194A84] text-white space-y-2">
+                    <div
+                      className="px-4 py-3 text-white space-y-2"
+                      style={
+                        singleColor
+                          ? { background: `linear-gradient(135deg, ${singleColor.hex}, ${singleColor.text})` }
+                          : { background: 'linear-gradient(to right, #0B2545, #194A84)' }
+                      }
+                    >
                       <div className="flex items-center justify-between">
                         <div>
-                          <div className="text-sm font-extrabold">Mesa {m.num}</div>
+                          <div className="text-sm font-extrabold flex items-center gap-1.5">
+                            <span>Mesa {m.num}</span>
+                            {singleColor && (
+                              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wide">
+                                {singleColor.nombre}
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[11px] opacity-85">{m.uList.length} grupo(s)</div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-black">
+                        <span className="px-2.5 py-1 rounded-full bg-white/20 border border-white/30 text-white text-xs font-black">
                           {m.sillas} sillas
                         </span>
                       </div>
