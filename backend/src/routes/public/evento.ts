@@ -13,8 +13,9 @@ export const publicEventoRouter = Router();
 const CONFIG_ID = 'evento-8dic';
 
 function getTeamMeta(grupo: number, esPastor: boolean) {
+  if (grupo >= 0 && grupo <= 3) return TEAM_METADATA[grupo];
   if (esPastor || grupo === 4) return TEAM_METADATA[4];
-  return TEAM_METADATA[grupo] || TEAM_METADATA[0];
+  return TEAM_METADATA[0];
 }
 
 function parseJsonSafe<T>(raw: string | null | undefined, fallback: T): T {
@@ -83,7 +84,7 @@ function buildTableUnits(
 
   for (const p of attendees) {
     if (p.esPastor && modoPastores !== 'MEZCLAR') continue;
-    const colorGroup = p.esPastor ? 4 : Math.max(0, Math.min(3, p.grupo || 0));
+    const colorGroup = p.grupo >= 0 && p.grupo <= 3 ? p.grupo : p.esPastor ? 4 : 0;
     const tag = (p.familiaTag || '').trim();
     if (agruparVinculos && tag && !p.separadoDeVinculo) {
       const k = 'TAG:' + tag.toLowerCase();
@@ -786,7 +787,9 @@ publicEventoRouter.put('/personas/:id', async (req: Request, res: Response) => {
       cleanCompanions && cleanCompanions.length > 0
         ? Math.min(totalNum - 1, cleanCompanions.length)
         : Math.min(totalNum - 1, Math.max(0, parseInt(nombrados ?? existing.nombrados, 10) || 0));
-    const grp = existing.esPastor ? 4 : Math.max(0, Math.min(3, parseInt(grupo ?? existing.grupo, 10) || 0));
+    const grp = existing.esPastor
+      ? Math.max(0, Math.min(4, parseInt(grupo ?? existing.grupo, 10) ?? 4))
+      : Math.max(0, Math.min(3, parseInt(grupo ?? existing.grupo, 10) || 0));
     const cleanTag = familiaTag !== undefined ? String(familiaTag).trim() : existing.familiaTag;
     const rawDetalle = detalle !== undefined ? String(detalle).trim() : existing.detalle;
     const finalDetalle =
@@ -960,16 +963,19 @@ publicEventoRouter.post('/no-asisten/quitar', async (req: Request, res: Response
 publicEventoRouter.post('/equipos/mover', async (req: Request, res: Response) => {
   try {
     const { id, grupo } = req.body;
-    const nuevoGrupo = Math.max(0, Math.min(3, parseInt(grupo, 10) || 0));
     const person = await prisma.eventAttendee.findUnique({ where: { id } });
-    if (!person || person.esPastor) {
+    if (!person) {
       res.status(404).json({ success: false, message: 'Integrante no encontrado' });
       return;
     }
 
+    const parsedGrupo = parseInt(grupo, 10);
+    const maxGrupo = person.esPastor ? 4 : 3;
+    const nuevoGrupo = Number.isNaN(parsedGrupo) ? (person.esPastor ? 4 : 0) : Math.max(0, Math.min(maxGrupo, parsedGrupo));
+
     const tag = person.familiaTag.trim();
-    const meta = getTeamMeta(nuevoGrupo, false);
-    if (tag) {
+    const meta = getTeamMeta(nuevoGrupo, person.esPastor);
+    if (tag && !person.esPastor) {
       const all = await prisma.eventAttendee.findMany({ where: { esPastor: false } });
       const linked = all.filter((p) => p.familiaTag.trim().toLowerCase() === tag.toLowerCase());
       await prisma.$transaction(
@@ -992,17 +998,32 @@ publicEventoRouter.post('/equipos/mover', async (req: Request, res: Response) =>
 publicEventoRouter.post('/equipos/rebalancear', async (req: Request, res: Response) => {
   try {
     const aleatorio = !!req.body?.aleatorio;
-    const people = await prisma.eventAttendee.findMany({ where: { esPastor: false } });
+    const incluirPastores = !!req.body?.incluirPastores;
+    const quitarPastoresDeColores = !!req.body?.quitarPastoresDeColores;
 
-    const byTag = new Map<string, { members: typeof people; total: number; hasLider: boolean }>();
-    const blocks: Array<{ members: typeof people; total: number; hasLider: boolean }> = [];
+    if (quitarPastoresDeColores) {
+      await prisma.eventAttendee.updateMany({
+        where: { esPastor: true },
+        data: { grupo: 4 },
+      });
+      await appendActivity('Pastores retirados de los grupos de colores', '#7c3aed');
+      res.json({ success: true });
+      return;
+    }
+
+    const people = await prisma.eventAttendee.findMany({
+      where: incluirPastores ? {} : { esPastor: false },
+    });
+
+    const byTag = new Map<string, { members: typeof people; total: number; hasLider: boolean; isPastor: boolean }>();
+    const blocks: Array<{ members: typeof people; total: number; hasLider: boolean; isPastor: boolean }> = [];
 
     for (const p of people) {
       const tag = p.familiaTag.trim();
-      if (tag) {
+      if (tag && !p.esPastor) {
         const k = tag.toLowerCase();
         if (!byTag.has(k)) {
-          const b = { members: [] as typeof people, total: 0, hasLider: false };
+          const b = { members: [] as typeof people, total: 0, hasLider: false, isPastor: false };
           byTag.set(k, b);
           blocks.push(b);
         }
@@ -1011,7 +1032,7 @@ publicEventoRouter.post('/equipos/rebalancear', async (req: Request, res: Respon
         b.total += p.total;
         if (p.lider) b.hasLider = true;
       } else {
-        blocks.push({ members: [p], total: p.total, hasLider: p.lider });
+        blocks.push({ members: [p], total: p.total, hasLider: p.lider, isPastor: p.esPastor });
       }
     }
 
@@ -1024,15 +1045,25 @@ publicEventoRouter.post('/equipos/rebalancear', async (req: Request, res: Respon
       return copy;
     };
 
+    const pastorBlocks = aleatorio
+      ? shuffle(blocks.filter((b) => b.isPastor))
+      : blocks.filter((b) => b.isPastor).sort((a, b) => b.total - a.total);
     const liderBlocks = aleatorio
-      ? shuffle(blocks.filter((b) => b.hasLider))
-      : blocks.filter((b) => b.hasLider).sort((a, b) => b.total - a.total);
+      ? shuffle(blocks.filter((b) => !b.isPastor && b.hasLider))
+      : blocks.filter((b) => !b.isPastor && b.hasLider).sort((a, b) => b.total - a.total);
     const otherBlocks = aleatorio
-      ? shuffle(blocks.filter((b) => !b.hasLider)).sort((a, b) => b.total - a.total)
-      : blocks.filter((b) => !b.hasLider).sort((a, b) => b.total - a.total);
+      ? shuffle(blocks.filter((b) => !b.isPastor && !b.hasLider)).sort((a, b) => b.total - a.total)
+      : blocks.filter((b) => !b.isPastor && !b.hasLider).sort((a, b) => b.total - a.total);
 
     const sums = [0, 0, 0, 0];
     const updates: Array<{ id: string; grupo: number }> = [];
+
+    // Spread pastors evenly across the 4 colors first when included
+    pastorBlocks.forEach((b, idx) => {
+      const target = idx < 4 ? idx : sums.indexOf(Math.min(...sums));
+      b.members.forEach((m) => updates.push({ id: m.id, grupo: target }));
+      sums[target] += b.total;
+    });
 
     liderBlocks.forEach((b, idx) => {
       const target = idx < 4 ? idx : sums.indexOf(Math.min(...sums));
@@ -1052,7 +1083,9 @@ publicEventoRouter.post('/equipos/rebalancear', async (req: Request, res: Respon
     );
 
     await appendActivity(
-      aleatorio ? 'Sorteo de equipos completado' : 'Equipos rebalanceados equitativamente',
+      aleatorio
+        ? `Sorteo de equipos completado${incluirPastores ? ' (incluyendo pastores)' : ''}`
+        : `Equipos rebalanceados equitativamente${incluirPastores ? ' (incluyendo pastores)' : ''}`,
       aleatorio ? '#d97706' : '#16a34a'
     );
 

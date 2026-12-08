@@ -226,8 +226,12 @@ export const EventoDashboard: React.FC = () => {
     if (!state) return null;
     const { people, pastors, config } = state;
 
+    const pastorsInTeams = pastors.filter((p) => p.grupo >= 0 && p.grupo <= 3);
+    const pastorsUnassigned = pastors.filter((p) => p.grupo < 0 || p.grupo > 3);
+    const hasPastorsInTeams = pastorsInTeams.length > 0;
+
     const teamStats = TEAM_META.map((t) => {
-      const list = people.filter((x) => x.grupo === t.id);
+      const list = [...people, ...pastors].filter((x) => x.grupo === t.id);
       const unidades = buildFamilyUnits(list);
       const total = list.reduce((s, x) => s + x.total, 0);
       const titulares = list.length;
@@ -243,7 +247,7 @@ export const EventoDashboard: React.FC = () => {
     const totalFamilias = allUnidades.length; // solos + vinculados + de 2+
     const totalVinculadas = allUnidades.filter((u) => Boolean(u.tag)).length;
     const totalFam2SinVinculo = allUnidades.filter((u) => !u.tag && u.total >= 2).length;
-    const totalPersonas = teamStats.reduce((s, x) => s + x.total, 0);
+    const totalPersonas = people.reduce((s, x) => s + x.total, 0);
     const totalLideres = teamStats.reduce((s, x) => s + x.lideres, 0);
     const totalFam2 = teamStats.reduce((s, x) => s + x.fam2, 0);
     const totalSolos = teamStats.reduce((s, x) => s + x.solos, 0);
@@ -320,7 +324,7 @@ export const EventoDashboard: React.FC = () => {
       const colorTotals = [0, 0, 0, 0, 0];
       for (const u of uList) {
         for (const mb of u.members) {
-          const idx = mb.esPastor ? 4 : Math.max(0, Math.min(3, mb.grupo || 0));
+          const idx = mb.grupo >= 0 && mb.grupo <= 3 ? mb.grupo : mb.esPastor ? 4 : 0;
           colorTotals[idx] += mb.total;
         }
       }
@@ -334,6 +338,9 @@ export const EventoDashboard: React.FC = () => {
 
     return {
       teamStats,
+      pastorsInTeams,
+      pastorsUnassigned,
+      hasPastorsInTeams,
       allUnidades,
       totalFamilias,
       totalVinculadas,
@@ -747,7 +754,11 @@ export const EventoDashboard: React.FC = () => {
                   disabled={busy}
                   onClick={() =>
                     runAction(
-                      () => eventoFetch('/equipos/rebalancear', { method: 'POST', body: JSON.stringify({ aleatorio: true }) }),
+                      () =>
+                        eventoFetch('/equipos/rebalancear', {
+                          method: 'POST',
+                          body: JSON.stringify({ aleatorio: true, incluirPastores: computed.hasPastorsInTeams }),
+                        }),
                       'Equipos sorteados y balanceados'
                     )
                   }
@@ -760,7 +771,11 @@ export const EventoDashboard: React.FC = () => {
                   disabled={busy}
                   onClick={() =>
                     runAction(
-                      () => eventoFetch('/equipos/rebalancear', { method: 'POST', body: JSON.stringify({ aleatorio: false }) }),
+                      () =>
+                        eventoFetch('/equipos/rebalancear', {
+                          method: 'POST',
+                          body: JSON.stringify({ aleatorio: false, incluirPastores: computed.hasPastorsInTeams }),
+                        }),
                       'Equipos rebalanceados equitativamente'
                     )
                   }
@@ -1017,7 +1032,39 @@ export const EventoDashboard: React.FC = () => {
                       className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-blue-500"
                     />
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer border transition-colors ${
+                        computed.hasPastorsInTeams
+                          ? 'bg-violet-50 border-violet-400 text-violet-900'
+                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                      title="Incluye y reparte automáticamente a los pastores en los 4 grupos de colores (o arrástralos manualmente abajo)"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={computed.hasPastorsInTeams}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          runAction(
+                            () =>
+                              eventoFetch('/equipos/rebalancear', {
+                                method: 'POST',
+                                body: JSON.stringify(
+                                  checked
+                                    ? { aleatorio: false, incluirPastores: true }
+                                    : { quitarPastoresDeColores: true }
+                                ),
+                              }),
+                            checked
+                              ? 'Pastores incluidos y repartidos en los colores'
+                              : 'Pastores retirados de los grupos de colores'
+                          );
+                        }}
+                      />
+                      <Crown className="w-3.5 h-3.5 text-violet-600" />
+                      <span>Incluir pastores en colores</span>
+                    </label>
                     <button
                       onClick={() => openLinkModal()}
                       className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 cursor-pointer"
@@ -1041,6 +1088,92 @@ export const EventoDashboard: React.FC = () => {
                     </button>
                   </div>
                 </div>
+
+                {/* Draggable Pastors Strip for Color Assignment */}
+                {state.pastors.length > 0 && (
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (draggedPersonId) {
+                        const target = state.pastors.find((p) => p.id === draggedPersonId);
+                        if (target) {
+                          runAction(
+                            () =>
+                              eventoFetch('/equipos/mover', {
+                                method: 'POST',
+                                body: JSON.stringify({ id: draggedPersonId, grupo: 4 }),
+                              }),
+                            `${target.nombre} devuelto a Pastores (sin color)`
+                          );
+                        }
+                        setDraggedPersonId(null);
+                      }
+                    }}
+                    className="bg-violet-50/90 border border-violet-200 rounded-2xl p-3.5 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-extrabold text-violet-950">
+                        <Crown className="w-4 h-4 text-violet-700" />
+                        <span>
+                          Pastores disponibles para jalar a un color ({computed.pastorsUnassigned.length} sin color ·{' '}
+                          {computed.pastorsInTeams.length} en colores)
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-semibold text-violet-700">
+                        Arrastra un pastor a cualquier equipo o suéltalo aquí para quitarle color
+                      </span>
+                    </div>
+
+                    {computed.pastorsUnassigned.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {computed.pastorsUnassigned.map((p) => (
+                          <div
+                            key={p.id}
+                            draggable
+                            onDragStart={() => setDraggedPersonId(p.id)}
+                            className="bg-white border border-violet-300 rounded-xl px-3 py-2 flex items-center gap-2 shadow-2xs cursor-grab hover:border-violet-500"
+                          >
+                            <span className="px-1.5 py-0.5 rounded bg-violet-600 text-white text-[9.5px] font-black">
+                              PASTOR
+                            </span>
+                            <div className="text-xs font-bold text-slate-900">
+                              {p.nombre}{' '}
+                              <span className="text-[11px] font-semibold text-slate-500">({p.total})</span>
+                            </div>
+                            <select
+                              value={4}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value, 10);
+                                if (val >= 0 && val <= 3) {
+                                  runAction(
+                                    () =>
+                                      eventoFetch('/equipos/mover', {
+                                        method: 'POST',
+                                        body: JSON.stringify({ id: p.id, grupo: val }),
+                                      }),
+                                    `${p.nombre} asignado a ${TEAM_META[val].nombre}`
+                                  );
+                                }
+                              }}
+                              className="text-[10.5px] font-bold px-1.5 py-0.5 rounded border border-violet-300 bg-violet-50 text-violet-900 cursor-pointer"
+                            >
+                              <option value={4}>Asignar color...</option>
+                              {TEAM_META.map((tm) => (
+                                <option key={tm.id} value={tm.id}>
+                                  {tm.corto}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] font-semibold text-violet-700/80">
+                        Todos los pastores ya están asignados a un equipo de color. Puedes arrastrar cualquiera aquí para dejarlo sin color.
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                   {computed.teamStats.map((s) => {
@@ -1106,6 +1239,11 @@ export const EventoDashboard: React.FC = () => {
                             >
                               <div className="min-w-0">
                                 <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                                  {a.esPastor && (
+                                    <span className="px-1.5 py-0.5 rounded bg-violet-600 text-white text-[9.5px] font-black">
+                                      PASTOR
+                                    </span>
+                                  )}
                                   {a.lider && (
                                     <span className="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9.5px] font-black">
                                       LÍDER
@@ -1129,7 +1267,7 @@ export const EventoDashboard: React.FC = () => {
                                   {a.total}
                                 </span>
                                 <button
-                                  onClick={() => openEditPerson(a, false)}
+                                  onClick={() => openEditPerson(a, a.esPastor)}
                                   className="p-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer"
                                   title="Editar"
                                 >
@@ -1164,6 +1302,7 @@ export const EventoDashboard: React.FC = () => {
                                       {tm.corto}
                                     </option>
                                   ))}
+                                  {a.esPastor && <option value={4}>Sin color</option>}
                                 </select>
                               </div>
                             </div>
@@ -1609,7 +1748,12 @@ export const EventoDashboard: React.FC = () => {
                                   {u.members.length > 1 ? (
                                     <div className="mt-1.5 space-y-1">
                                       {u.members.map((mb) => {
-                                        const tm = mb.esPastor ? PASTOR_META : TEAM_META[mb.grupo] || TEAM_META[0];
+                                        const tm =
+                                          mb.grupo >= 0 && mb.grupo <= 3
+                                            ? TEAM_META[mb.grupo]
+                                            : mb.esPastor
+                                            ? PASTOR_META
+                                            : TEAM_META[0];
                                         return (
                                           <div
                                             key={mb.id}
@@ -1656,9 +1800,11 @@ export const EventoDashboard: React.FC = () => {
                                       <span
                                         className="w-2 h-2 rounded-full shrink-0"
                                         style={{
-                                          backgroundColor: (u.members[0].esPastor
+                                          backgroundColor: (u.members[0].grupo >= 0 && u.members[0].grupo <= 3
+                                            ? TEAM_META[u.members[0].grupo]
+                                            : u.members[0].esPastor
                                             ? PASTOR_META
-                                            : TEAM_META[u.members[0].grupo] || TEAM_META[0]
+                                            : TEAM_META[0]
                                           ).hex,
                                         }}
                                       />

@@ -88,15 +88,22 @@ export const EventoVistaPublica: React.FC = () => {
     const { people, pastors, config } = state;
 
     const teamStats = TEAM_META.map((t) => {
-      const list = people
+      const list = [...people, ...pastors]
         .filter((x) => x.grupo === t.id)
-        .sort((a, b) => Number(b.lider) - Number(a.lider) || b.total - a.total || a.nombre.localeCompare(b.nombre));
+        .sort(
+          (a, b) =>
+            Number(b.esPastor) - Number(a.esPastor) ||
+            Number(b.lider) - Number(a.lider) ||
+            b.total - a.total ||
+            a.nombre.localeCompare(b.nombre)
+        );
       const total = list.reduce((s, x) => s + x.total, 0);
       const lideres = list.filter((x) => x.lider).length;
       return { ...t, list, total, lideres };
     });
 
-    const totalPersonas = teamStats.reduce((s, t) => s + t.total, 0);
+    const pastorsWithoutColor = pastors.filter((p) => p.grupo < 0 || p.grupo > 3);
+    const totalPersonas = people.reduce((s, x) => s + x.total, 0);
     const totalPastores = pastors.reduce((s, p) => s + p.total, 0);
 
     const byTag = new Map<string, PublicTableUnit>();
@@ -152,7 +159,7 @@ export const EventoVistaPublica: React.FC = () => {
       const colorTotals = [0, 0, 0, 0, 0];
       for (const u of uList) {
         for (const mb of u.members) {
-          const idx = mb.esPastor ? 4 : Math.max(0, Math.min(3, mb.grupo || 0));
+          const idx = mb.grupo >= 0 && mb.grupo <= 3 ? mb.grupo : mb.esPastor ? 4 : 0;
           colorTotals[idx] += mb.total;
         }
       }
@@ -163,6 +170,7 @@ export const EventoVistaPublica: React.FC = () => {
 
     return {
       teamStats,
+      pastorsWithoutColor,
       totalPersonas,
       totalPastores,
       mesas,
@@ -175,7 +183,7 @@ export const EventoVistaPublica: React.FC = () => {
     const q = search.trim().toLowerCase();
     if (!q) return [];
     return computed.allAttendees.filter((a) => {
-      const team = a.esPastor ? PASTOR_META : TEAM_META[a.grupo] || TEAM_META[0];
+      const team = a.grupo >= 0 && a.grupo <= 3 ? TEAM_META[a.grupo] : a.esPastor ? PASTOR_META : TEAM_META[0];
       const mesaStr = formatMesa(a.mesaNumero, a.esPastor, state.config.modoPastores);
       return `${a.nombre} ${a.detalle} ${a.familiaTag} ${team.nombre} ${mesaStr}`.toLowerCase().includes(q);
     });
@@ -362,7 +370,7 @@ export const EventoVistaPublica: React.FC = () => {
             {quickResults.length > 0 ? (
               <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
                 {quickResults.map((a) => {
-                  const tm = a.esPastor ? PASTOR_META : TEAM_META[a.grupo] || TEAM_META[0];
+                  const tm = a.grupo >= 0 && a.grupo <= 3 ? TEAM_META[a.grupo] : a.esPastor ? PASTOR_META : TEAM_META[0];
                   const mesaLabel = formatMesa(a.mesaNumero, a.esPastor, state.config.modoPastores);
                   return (
                     <div key={a.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -467,7 +475,7 @@ export const EventoVistaPublica: React.FC = () => {
               {computed.mesas.map((m) => {
                 const filteredUnits = m.uList.filter((u) => {
                   const matchesColor =
-                    colorFilter === -1 || u.members.some((mb) => !mb.esPastor && mb.grupo === colorFilter);
+                    colorFilter === -1 || u.members.some((mb) => mb.grupo === colorFilter);
                   const matchesSearch =
                     !q ||
                     `mesa ${m.num} ${u.titulo} ${u.members.map((x) => `${x.nombre} ${x.detalle}`).join(' ')}`
@@ -547,7 +555,12 @@ export const EventoVistaPublica: React.FC = () => {
                     <div className="divide-y divide-slate-100 flex-1">
                       {filteredUnits.map((u) => {
                         const first = u.members[0];
-                        const tm = first.esPastor ? PASTOR_META : TEAM_META[first.grupo] || TEAM_META[0];
+                        const tm =
+                          first.grupo >= 0 && first.grupo <= 3
+                            ? TEAM_META[first.grupo]
+                            : first.esPastor
+                            ? PASTOR_META
+                            : TEAM_META[0];
                         return (
                           <div key={u.key} className="px-3.5 py-2.5 flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
@@ -672,6 +685,11 @@ export const EventoVistaPublica: React.FC = () => {
                             >
                               <div className="min-w-0">
                                 <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                                  {a.esPastor && (
+                                    <span className="px-1.5 py-0.5 rounded bg-violet-600 text-white text-[9.5px] font-black">
+                                      PASTOR
+                                    </span>
+                                  )}
                                   {a.lider && (
                                     <span className="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9.5px] font-black">
                                       LÍDER
@@ -707,8 +725,8 @@ export const EventoVistaPublica: React.FC = () => {
                 })}
             </div>
 
-            {/* Pastors section if any */}
-            {state.pastors.length > 0 && colorFilter === -1 && (
+            {/* Pastors section if any without team color */}
+            {computed.pastorsWithoutColor.length > 0 && colorFilter === -1 && (
               <div className="bg-white border border-violet-200 rounded-2xl overflow-hidden shadow-xs">
                 <div className="px-4 py-3 bg-gradient-to-r from-violet-700 to-purple-600 text-white flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-extrabold">
@@ -716,11 +734,11 @@ export const EventoVistaPublica: React.FC = () => {
                     <span>Pastores y Familias</span>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-white/20 text-xs font-black">
-                    {computed.totalPastores} personas
+                    {computed.pastorsWithoutColor.reduce((s, p) => s + p.total, 0)} personas
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-3 p-3">
-                  {state.pastors.map((p) => (
+                  {computed.pastorsWithoutColor.map((p) => (
                     <div
                       key={p.id}
                       className="p-3 rounded-xl border border-violet-100 bg-violet-50/40 flex items-center justify-between gap-2"
