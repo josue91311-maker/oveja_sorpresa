@@ -54,3 +54,233 @@ h1, h2, h3, h4, h5, h6, .brand-title {
     box-shadow: 0 0 15px rgba(244, 114, 182, 0.25);
   }
 }
+
+/* =========================================================
+   Agenda 2027 Hero — Boutique Motion & 3D Floating Effects
+   ========================================================= */
+@keyframes heroFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroNotebookEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(36px) scale(0.9) rotate(-7deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.02) rotate(1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes notebookFloat3D {
+  0%, 100% {
+    transform: perspective(1000px) translateY(0px) rotate(-2.5deg) rotateY(-5deg) rotateX(2deg);
+  }
+  25% {
+    transform: perspective(1000px) translateY(-10px) rotate(-0.5deg) rotateY(4deg) rotateX(-1.5deg);
+  }
+  50% {
+    transform: perspective(1000px) translateY(-14px) rotate(2deg) rotateY(6deg) rotateX(1deg);
+  }
+  75% {
+    transform: perspective(1000px) translateY(-6px) rotate(0deg) rotateY(-3deg) rotateX(-1deg);
+  }
+}
+
+@keyframes notebookShadowBreath {
+  0%, 100% {
+    transform: scaleX(1) scaleY(1);
+    opacity: 0.32;
+  }
+  50% {
+    transform: scaleX(0.84) scaleY(0.82);
+    opacity: 0.16;
+  }
+}
+
+@keyframes foilSheenSweep {
+  0%, 62% {
+    transform: translateX(-140%) skewX(-24deg);
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.75;
+  }
+  92% {
+    transform: translateX(220%) skewX(-24deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(220%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes badgeBobA {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1.5deg);
+  }
+}
+
+@keyframes badgeBobB {
+  0%, 100% {
+    transform: translateY(0px) rotate(1.5deg);
+  }
+  50% {
+    transform: translateY(7px) rotate(-1.5deg);
+  }
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% {
+    transform: scale(0.75) rotate(0deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.25) rotate(20deg);
+    opacity: 1;
+  }
+}
+
+@keyframes auraDrift {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(14px, -12px) scale(1.08);
+  }
+}
+
+@keyframes haloSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ctaShimmer {
+  0%, 70% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(250%) skewX(-20deg);
+  }
+}
+
+@keyframes gradientFlow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.hero-fade-up {
+  opacity: 0;
+  animation: heroFadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-delay-1 { animation-delay: 0.08s; }
+.hero-delay-2 { animation-delay: 0.18s; }
+.hero-delay-3 { animation-delay: 0.28s; }
+.hero-delay-4 { animation-delay: 0.38s; }
+.hero-delay-5 { animation-delay: 0.48s; }
+.hero-delay-6 { animation-delay: 0.58s; }
+
+.hero-notebook-enter {
+  animation: heroNotebookEnter 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-notebook-float {
+  animation: notebookFloat3D 6.5s ease-in-out infinite;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hero-notebook-stage:hover .hero-notebook-float {
+  animation-play-state: paused;
+}
+
+.hero-notebook-shadow {
+  animation: notebookShadowBreath 6.5s ease-in-out infinite;
+}
+
+.hero-foil-sheen {
+  animation: foilSheenSweep 5.5s ease-in-out infinite;
+}
+
+.hero-badge-bob-a {
+  animation: badgeBobA 4.8s ease-in-out infinite;
+}
+
+.hero-badge-bob-b {
+  animation: badgeBobB 5.4s ease-in-out infinite;
+}
+
+.hero-sparkle {
+  animation: sparkleTwinkle 3.2s ease-in-out infinite;
+}
+
+.hero-aura-drift {
+  animation: auraDrift 9s ease-in-out infinite;
+}
+
+.hero-halo-spin {
+  animation: haloSpinSlow 36s linear infinite;
+}
+
+.hero-cta-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: ctaShimmer 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.hero-text-gradient {
+  background: linear-gradient(120deg, #8A5BC4 0%, #D96B91 48%, #9A80BD 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradientFlow 6s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-fade-up,
+  .hero-notebook-enter,
+  .hero-notebook-float,
+  .hero-notebook-shadow,
+  .hero-foil-sheen,
+  .hero-badge-bob-a,
+  .hero-badge-bob-b,
+  .hero-sparkle,
+  .hero-aura-drift,
+  .hero-halo-spin,
+  .hero-cta-shimmer::after,
+  .hero-text-gradient {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
