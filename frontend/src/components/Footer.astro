@@ -6,6 +6,10 @@ interface Props {
 const { settings = {} } = Astro.props;
 
 const logoUrl = settings?.logoUrl || '/images/LOGO.jpg';
+const isChristmasMode =
+  settings?.generalTexts?.isChristmasMode !== false &&
+  settings?.generalTexts?.isChristmasMode !== 'false';
+const activeLogoUrl = isChristmasMode ? '/images/LOGO_NAVIDAD.jpg' : logoUrl;
 const businessName = settings?.businessName || 'Ovejita Sorpresas';
 const instagram = settings?.instagram || 'https://instagram.com/ovejitasorpresas';
 
@@ -74,7 +78,7 @@ const gridLayoutClass = activeColsCount === 3
       <div class={`space-y-4 ${activeColsCount > 0 ? 'lg:col-span-2' : 'col-span-full flex flex-col items-center text-center'}`}>
         <div class="flex items-center space-x-3">
           <div class="brand-logo-wrap h-12 w-12 rounded-full overflow-hidden border border-border p-0.5 bg-primary-soft/40 shadow-xs shrink-0">
-            <img data-brand-logo="true" data-normal-src={logoUrl} alt={businessName} class="h-full w-full object-cover rounded-full" src={logoUrl} />
+            <img data-brand-logo="true" data-normal-src={logoUrl} alt={businessName} class="h-full w-full object-cover rounded-full" src={activeLogoUrl} />
           </div>
           <div class="text-left">
             <p class="font-brand font-bold text-xl text-ink leading-none">{businessName}</p>

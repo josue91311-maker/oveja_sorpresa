@@ -7,6 +7,13 @@ interface Props {
 
 const { settings = {} } = Astro.props;
 const logoUrl = settings?.logoUrl || '/images/LOGO.jpg';
+const isChristmasMode =
+  settings?.generalTexts?.isChristmasMode !== false &&
+  settings?.generalTexts?.isChristmasMode !== 'false';
+const activeLogoUrl = isChristmasMode ? '/images/LOGO_NAVIDAD.jpg' : logoUrl;
+const isCanvaMode =
+  settings?.generalTexts?.isCanvaCatalogsMode === true ||
+  settings?.generalTexts?.isCanvaCatalogsMode === 'true';
 const businessName = settings?.businessName || 'Ovejita Sorpresas';
 const rawWa = settings?.whatsappNumber || '992750599';
 let whatsappNumber = String(rawWa).replace(/\D/g, '');
@@ -135,7 +142,7 @@ const searchData = (products || []).map((p: any) => ({
             data-normal-src={logoUrl}
             alt={businessName}
             class="h-full w-full object-cover rounded-full"
-            src={logoUrl}
+            src={activeLogoUrl}
           />
         </div>
         <div class="flex flex-col text-left justify-center">
@@ -155,7 +162,8 @@ const searchData = (products || []).map((p: any) => ({
         <!-- Desktop Catalogs Dropdown -->
         <div class="relative group" id="desktopCatalogsDropdown">
           <a
-            href="/catalogo"
+            id="desktopCatalogsTrigger"
+            href={isCanvaMode ? '/#catalogos-grid' : '/catalogo'}
             class="text-ink hover:text-primary transition-colors inline-flex items-center gap-1.5 py-2 cursor-pointer"
             aria-haspopup="true"
           >
@@ -171,6 +179,7 @@ const searchData = (products || []).map((p: any) => ({
               <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Selecciona tu Catálogo
               </div>
+              <div id="desktopCatalogsList" class="space-y-1">
               {categories.map((cat) => {
                 const count = (products || []).filter(
                   (p: any) => p.categoryId === cat.id || p.category?.slug === cat.slug
@@ -203,9 +212,11 @@ const searchData = (products || []).map((p: any) => ({
                   </a>
                 );
               })}
+              </div>
               <div class="pt-1.5 mt-1 border-t border-purple-100/70">
                 <a
-                  href="/catalogo"
+                  id="desktopCatalogsFooterLink"
+                  href={isCanvaMode ? '/#catalogos-grid' : '/catalogo'}
                   class="flex items-center justify-between p-2 text-xs font-bold text-primary hover:text-primary-dark rounded-xl hover:bg-primary-soft/40 transition-colors"
                 >
                   <span>Ver todos los catálogos</span>
@@ -286,7 +297,7 @@ const searchData = (products || []).map((p: any) => ({
     <div class="p-4 sm:p-5 border-b border-border/80 flex items-center justify-between bg-purple-50/40">
       <div class="flex items-center gap-2.5">
         <div class="brand-logo-wrap h-9 w-9 overflow-hidden rounded-full bg-[#c5b5e3]/20 ring-1 ring-border p-0.5 shrink-0">
-          <img data-brand-logo="true" data-normal-src={logoUrl} alt={businessName} class="h-full w-full object-cover rounded-full" src={logoUrl} />
+          <img data-brand-logo="true" data-normal-src={logoUrl} alt={businessName} class="h-full w-full object-cover rounded-full" src={activeLogoUrl} />
         </div>
         <div>
           <span class="font-brand font-bold text-sm text-ink block leading-tight">{businessName}</span>
@@ -313,12 +324,12 @@ const searchData = (products || []).map((p: any) => ({
           <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-brand">
             Catálogos Disponibles
           </span>
-          <span class="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-full">
+          <span id="mobileCatalogsCount" class="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-full">
             {categories.length} colecciones
           </span>
         </div>
 
-        <div class="space-y-2">
+        <div id="mobileCatalogsList" class="space-y-2">
           {categories.map((cat, idx) => {
             const catProducts = (products || []).filter(
               (p: any) => p.categoryId === cat.id || p.category?.slug === cat.slug
@@ -366,7 +377,8 @@ const searchData = (products || []).map((p: any) => ({
 
         <!-- Hub link -->
         <a
-          href="/catalogo"
+          id="mobileCatalogsHubLink"
+          href={isCanvaMode ? '/#catalogos-grid' : '/catalogo'}
           class="mobile-cat-link mt-3 w-full py-2.5 px-4 bg-primary text-white text-xs font-bold uppercase tracking-wider rounded-xl text-center flex items-center justify-center gap-2 shadow-soft hover:bg-primary-dark transition-all"
         >
           <span>Ver Selector de Catálogos</span>
@@ -653,6 +665,132 @@ const searchData = (products || []).map((p: any) => ({
       } else {
         initSearch();
       }
+
+      // Live sync Header "Catálogos" dropdown & mobile drawer with Canva link catalogs when in Link Mode
+      (async function syncHeaderCanvaCatalogs() {
+        try {
+          let liveSettings = null;
+          try {
+            const res = await fetch((window.PUBLIC_API_URL || '') + '/api/settings');
+            if (res.ok) {
+              const json = await res.json();
+              liveSettings = json.data;
+            }
+          } catch (e) {}
+
+          if (!liveSettings || !liveSettings.generalTexts) {
+            try {
+              const sbUrl = 'https://smxqqetxawatlnrttapw.supabase.co/rest/v1/BusinessSettings?select=*';
+              const anon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteHFxZXR4YXdhdGxucnR0YXB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1NzY2OTUsImV4cCI6MjEwNTE1MjY5NX0.ylCqYbxeswEWkuDZLdUGQzZNotxA5GCRaICeleyOxpQ';
+              const sbRes = await fetch(sbUrl, {
+                headers: { apikey: anon, Authorization: 'Bearer ' + anon },
+              });
+              if (sbRes.ok) {
+                const arr = await sbRes.json();
+                if (arr && arr[0]) {
+                  liveSettings = {
+                    ...arr[0],
+                    generalTexts:
+                      typeof arr[0].generalTexts === 'string'
+                        ? JSON.parse(arr[0].generalTexts)
+                        : arr[0].generalTexts,
+                  };
+                }
+              }
+            } catch (e) {}
+          }
+
+          const gt = liveSettings?.generalTexts;
+          if (!gt) return;
+
+          const liveCanvaMode = gt.isCanvaCatalogsMode === true || gt.isCanvaCatalogsMode === 'true';
+          if (!liveCanvaMode) return;
+
+          const activeCats = (Array.isArray(gt.canvaCatalogs) ? gt.canvaCatalogs : []).filter(
+            (c) => c && !c.hidden
+          );
+
+          const esc = (s) =>
+            String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+          const cleanName = (t, i) =>
+            String(t || `Catálogo ${i + 1}`)
+              .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}\u{1F1E0}-\u{1F1FF}]/gu, '')
+              .trim();
+          const colors = ['#D96B91', '#4C96D7', '#E5AA32', '#8A5BC4', '#10B981', '#F59E0B', '#EC4899', '#6366F1'];
+
+          const triggerEl = document.getElementById('desktopCatalogsTrigger');
+          if (triggerEl) triggerEl.setAttribute('href', '/#catalogos-grid');
+
+          const footerLinkEl = document.getElementById('desktopCatalogsFooterLink');
+          if (footerLinkEl) footerLinkEl.setAttribute('href', '/#catalogos-grid');
+
+          const hubLinkEl = document.getElementById('mobileCatalogsHubLink');
+          if (hubLinkEl) {
+            hubLinkEl.setAttribute('href', '/#catalogos-grid');
+            hubLinkEl.innerHTML = '<span>Ver Catálogos en Portada</span><span>↓</span>';
+          }
+
+          const countEl = document.getElementById('mobileCatalogsCount');
+          if (countEl) {
+            countEl.textContent = `${activeCats.length} ${activeCats.length === 1 ? 'catálogo' : 'catálogos'}`;
+          }
+
+          const desktopList = document.getElementById('desktopCatalogsList');
+          if (desktopList && activeCats.length > 0) {
+            desktopList.innerHTML = activeCats
+              .map((cat, idx) => {
+                const title = cleanName(cat.title, idx);
+                const accent = cat.color || cat.colors?.primary || colors[idx % colors.length];
+                return `
+                  <a
+                    href="${esc(cat.url || '#')}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center justify-between p-2.5 rounded-xl hover:bg-purple-50/70 transition-colors group/item"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${esc(accent)};"></span>
+                      <span class="text-xs font-bold text-ink group-hover/item:text-primary transition-colors truncate">
+                        ${esc(title)}
+                      </span>
+                    </div>
+                    <span class="text-[11px] font-bold text-slate-400 group-hover/item:text-primary shrink-0">↗</span>
+                  </a>
+                `;
+              })
+              .join('');
+          }
+
+          const mobileList = document.getElementById('mobileCatalogsList');
+          if (mobileList && activeCats.length > 0) {
+            mobileList.innerHTML = activeCats
+              .map((cat, idx) => {
+                const title = cleanName(cat.title, idx);
+                const img = cat.imageUrl || `/images/catalogos/catalogo_${(idx % 4) + 1}.png`;
+                return `
+                  <a
+                    href="${esc(cat.url || '#')}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mobile-cat-link flex items-center gap-3 p-2.5 rounded-2xl bg-[#FAF8FB] hover:bg-primary-soft/60 border border-border/70 hover:border-primary/40 transition-all active:scale-[0.98] group"
+                  >
+                    <div class="w-11 h-11 rounded-xl overflow-hidden bg-white shrink-0 border border-border/50 p-1 flex items-center justify-center">
+                      <img src="${esc(img)}" alt="${esc(title)}" class="w-full h-full object-contain group-hover:scale-105 transition-transform" />
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <h4 class="text-xs font-bold text-ink group-hover:text-primary transition-colors truncate">${esc(title)}</h4>
+                      <p class="text-[10px] text-slate-400 font-light truncate mt-0.5">Abrir catálogo digital</p>
+                    </div>
+                    <div class="w-7 h-7 rounded-full bg-white flex items-center justify-center text-primary text-xs shadow-2xs shrink-0">
+                      ↗
+                    </div>
+                  </a>
+                `;
+              })
+              .join('');
+          }
+        } catch (e) {}
+      })();
     })();
   </script>
 </header>

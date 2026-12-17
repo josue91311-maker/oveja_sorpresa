@@ -242,6 +242,10 @@ const catalogs = rawCatalogs.map((item: any, idx: number) => {
 
 const showCanvaHero = settings?.generalTexts?.showCanvaHero !== false;
 const logoUrl = settings?.logoUrl || "/images/LOGO.jpg";
+const isChristmasMode =
+  settings?.generalTexts?.isChristmasMode !== false &&
+  settings?.generalTexts?.isChristmasMode !== 'false';
+const activeLogoUrl = isChristmasMode ? '/images/LOGO_NAVIDAD.jpg' : logoUrl;
 const agendaHeroImageUrl = "/images/catalogos/agenda-2027-hero.jpg";
 const agendaWaMessage = "¡Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 'En el jardín de tu gracia' en su portada y quiero reservar la mía con dedicatoria gratis. ¿Me das precio y disponibilidad?";
 ---
@@ -542,7 +546,7 @@ const agendaWaMessage = "¡Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 
             <img
               data-brand-logo="true"
               data-normal-src={logoUrl}
-              src={logoUrl}
+              src={activeLogoUrl}
               alt="Ovejita Sorpresas"
               class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
             />

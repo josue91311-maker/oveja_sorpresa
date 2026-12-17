@@ -136,6 +136,7 @@ const flakes = [
       const isOn = enabled !== false && enabled !== 'false';
       document.body.classList.toggle('christmas-mode', isOn);
 
+      // Swap all brand logos (header, mobile drawer, decorative card, footer)
       document.querySelectorAll('img[data-brand-logo="true"]').forEach((img) => {
         if (!img.dataset.normalSrc) {
           img.dataset.normalSrc = img.getAttribute('src') || '/images/LOGO.jpg';
@@ -145,12 +146,27 @@ const flakes = [
           img.src = targetSrc;
         }
       });
+
+      // Swap browser tab favicon dynamically
+      const fav = document.getElementById('siteFavicon') || document.querySelector('link[rel*="icon"]');
+      if (fav) {
+        if (!fav.dataset.normalHref) {
+          fav.dataset.normalHref = fav.getAttribute('href') || '/images/LOGO.jpg';
+        }
+        const targetFav = isOn ? XMAS_LOGO : fav.dataset.normalHref;
+        if (fav.getAttribute('href') !== targetFav) {
+          fav.setAttribute('href', targetFav);
+        }
+      }
     }
 
     window.applyChristmasMode = applyChristmasMode;
 
-    // Apply initial build-time state immediately
+    // Apply immediately and also on DOMContentLoaded to guarantee all logos are updated
     applyChristmasMode(initialEnabled);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => applyChristmasMode(initialEnabled));
+    }
 
     // Live sync from API or Supabase so toggling in Admin updates immediately without rebuild
     (async function syncChristmasLive() {
@@ -187,8 +203,9 @@ const flakes = [
         }
 
         const gt = liveSettings?.generalTexts;
-        if (gt && typeof gt.isChristmasMode !== 'undefined') {
-          applyChristmasMode(gt.isChristmasMode);
+        if (gt) {
+          const liveEnabled = gt.isChristmasMode !== false && gt.isChristmasMode !== 'false';
+          applyChristmasMode(liveEnabled);
         }
       } catch (e) {}
     })();
