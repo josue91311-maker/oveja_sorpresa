@@ -36,6 +36,7 @@ export const BusinessSettings: React.FC = () => {
     faviconUrl: '/images/LOGO.jpg',
     generalTexts: {
       isCanvaCatalogsMode: false,
+      isChristmasMode: true,
       canvaCatalogs: [
         {
           id: 'papeleria',
@@ -255,6 +256,7 @@ export const BusinessSettings: React.FC = () => {
           faviconUrl: d.faviconUrl || '/images/LOGO.jpg',
           generalTexts: {
             isCanvaCatalogsMode: d.generalTexts?.isCanvaCatalogsMode === true || d.generalTexts?.isCanvaCatalogsMode === 'true',
+            isChristmasMode: d.generalTexts?.isChristmasMode !== false && d.generalTexts?.isChristmasMode !== 'false',
             canvaCatalogs: (d.generalTexts?.canvaCatalogs && Array.isArray(d.generalTexts.canvaCatalogs) && d.generalTexts.canvaCatalogs.length > 0)
               ? d.generalTexts.canvaCatalogs
               : defaultCanvaCatalogs,
@@ -580,6 +582,61 @@ export const BusinessSettings: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {/* Modo Navideño Checkbox */}
+          <label
+            className={`p-4 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all ${
+              formData.generalTexts?.isChristmasMode
+                ? 'bg-gradient-to-r from-[#FAF7FC] via-[#FFF4F7] to-[#FFF9ED] border-[#D96B91]/50 shadow-2xs'
+                : 'bg-white/80 border-purple-100 hover:border-purple-200'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/LOGO_NAVIDAD.jpg"
+                alt="Logo Navideño"
+                className="w-10 h-10 rounded-full object-cover border-2 border-[#E5AA32]/70 shrink-0"
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-slate-800 font-['Quicksand',sans-serif]">
+                    Modo Navideño
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                      formData.generalTexts?.isChristmasMode
+                        ? 'bg-[#FCE7EF] text-[#D96B91]'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {formData.generalTexts?.isChristmasMode ? 'Activo' : 'Desactivado'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 font-light mt-0.5">
+                  Activa el logo con gorro navideño, luces, bolas y árboles pastel con estrellas de 6 puntas en toda la web. Desmárcalo para volver a la normalidad.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <input
+                type="checkbox"
+                checked={Boolean(formData.generalTexts?.isChristmasMode)}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    generalTexts: {
+                      ...prev.generalTexts,
+                      isChristmasMode: e.target.checked,
+                    },
+                  }))
+                }
+                className="w-5 h-5 rounded border-purple-300 text-[#9A80BD] focus:ring-[#9A80BD] cursor-pointer"
+              />
+              <span className="text-xs font-semibold text-slate-700">
+                {formData.generalTexts?.isChristmasMode ? 'Activo' : 'Normal'}
+              </span>
+            </div>
+          </label>
 
           {/* Banner Principal del Catálogo (Encabezado configurable) */}
           <div className="p-4 bg-white/90 rounded-2xl border border-purple-100 shadow-2xs space-y-4">

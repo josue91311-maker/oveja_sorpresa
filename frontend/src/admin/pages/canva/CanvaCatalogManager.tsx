@@ -102,6 +102,7 @@ export const CanvaCatalogManager: React.FC = () => {
   const [showCanvaHero, setShowCanvaHero] = useState(true);
   const [showCanvaPromo, setShowCanvaPromo] = useState(true);
   const [showWhatsApp, setShowWhatsApp] = useState(true);
+  const [isChristmasMode, setIsChristmasMode] = useState(true);
 
   // Top Announcement bar state
   const [announcementText, setAnnouncementText] = useState(
@@ -181,6 +182,7 @@ export const CanvaCatalogManager: React.FC = () => {
         setShowCanvaHero(gt.showCanvaHero !== false);
         setShowCanvaPromo(gt.showCanvaPromo !== false);
         setShowWhatsApp(gt.showWhatsApp !== false);
+        setIsChristmasMode(gt.isChristmasMode !== false && gt.isChristmasMode !== 'false');
 
         setAnnouncementText(
           gt.announcementText || 'Ediciones con propósito · Dedicatoria & personalización'
@@ -261,6 +263,7 @@ export const CanvaCatalogManager: React.FC = () => {
         showCanvaHero,
         showCanvaPromo,
         showWhatsApp,
+        isChristmasMode,
         whatsappNumber: cleanWa,
         announcementText: announcementText.trim(),
         canvaHeroTag: heroTag.trim(),
@@ -669,6 +672,54 @@ export const CanvaCatalogManager: React.FC = () => {
             <span className="text-[11px] font-bold">5. Pie de Página</span>
           </button>
         </div>
+
+        {/* Modo Navideño Checkbox Control */}
+        <label
+          className={`mt-3 p-3.5 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all ${
+            isChristmasMode
+              ? 'bg-gradient-to-r from-[#FAF7FC] via-[#FFF4F7] to-[#FFF9ED] border-[#D96B91]/50 shadow-2xs'
+              : 'bg-slate-50/70 border-slate-200 hover:border-purple-200'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/LOGO_NAVIDAD.jpg"
+              alt="Logo Navideño"
+              className={`w-10 h-10 rounded-full object-cover border-2 shrink-0 transition-all ${
+                isChristmasMode ? 'border-[#E5AA32] shadow-xs' : 'border-slate-200 grayscale opacity-70'
+              }`}
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-800">Modo Navideño</span>
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    isChristmasMode
+                      ? 'bg-[#FCE7EF] text-[#D96B91]'
+                      : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {isChristmasMode ? 'Activado' : 'Desactivado'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Activa el logo navideño, luces, bolas y árboles pastel con estrellas de 6 puntas. Desmárcalo para volver a la normalidad.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
+            <input
+              type="checkbox"
+              checked={isChristmasMode}
+              onChange={(e) => setIsChristmasMode(e.target.checked)}
+              className="w-5 h-5 rounded border-purple-300 text-[#9A80BD] focus:ring-[#9A80BD] cursor-pointer"
+            />
+            <span className="text-xs font-bold text-slate-700">
+              {isChristmasMode ? 'Activo' : 'Normal'}
+            </span>
+          </div>
+        </label>
       </div>
 
       {/* SECTION 1: Top Bar (Aviso Superior) */}

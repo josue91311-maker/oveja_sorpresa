@@ -73,8 +73,8 @@ const gridLayoutClass = activeColsCount === 3
       <!-- Brand & Logo (Col 1-2) -->
       <div class={`space-y-4 ${activeColsCount > 0 ? 'lg:col-span-2' : 'col-span-full flex flex-col items-center text-center'}`}>
         <div class="flex items-center space-x-3">
-          <div class="h-12 w-12 rounded-full overflow-hidden border border-border p-0.5 bg-primary-soft/40 shadow-xs shrink-0">
-            <img alt={businessName} class="h-full w-full object-cover rounded-full" src={logoUrl} />
+          <div class="brand-logo-wrap h-12 w-12 rounded-full overflow-hidden border border-border p-0.5 bg-primary-soft/40 shadow-xs shrink-0">
+            <img data-brand-logo="true" data-normal-src={logoUrl} alt={businessName} class="h-full w-full object-cover rounded-full" src={logoUrl} />
           </div>
           <div class="text-left">
             <p class="font-brand font-bold text-xl text-ink leading-none">{businessName}</p>

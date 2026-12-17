@@ -13,6 +13,7 @@ const FALLBACK_SETTINGS = {
   faviconUrl: '/images/LOGO.jpg',
   generalTexts: {
     isCanvaCatalogsMode: false,
+    isChristmasMode: true,
     canvaCatalogs: [
       {
         id: 'papeleria',

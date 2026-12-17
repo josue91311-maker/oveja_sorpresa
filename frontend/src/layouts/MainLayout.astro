@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import CartDrawer from '../components/CartDrawer.astro';
 import DigitalCheckoutModal from '../components/DigitalCheckoutModal.astro';
+import ChristmasOverlay from '../components/ChristmasOverlay.astro';
 
 interface Props {
   title?: string;
@@ -29,6 +30,9 @@ const primaryDarkColor = themeColors.primaryDark || primaryColor;
 const secondaryColor = themeColors.secondary || '#F472B6';
 const inkColor = themeColors.ink || '#2D2235';
 const bgColor = themeColors.background || '#FAF7FC';
+const isChristmasMode =
+  settings?.generalTexts?.isChristmasMode !== false &&
+  settings?.generalTexts?.isChristmasMode !== 'false';
 ---
 
 <!DOCTYPE html>
@@ -67,7 +71,8 @@ const bgColor = themeColors.background || '#FAF7FC';
       window.PUBLIC_API_URL = publicApiUrl;
     </script>
   </head>
-  <body class="paper-texture text-ink min-h-screen flex flex-col antialiased selection:bg-secondary-pastel selection:text-ink">
+  <body class={`paper-texture text-ink min-h-screen flex flex-col antialiased selection:bg-secondary-pastel selection:text-ink ${isChristmasMode ? 'christmas-mode' : ''}`}>
+    <ChristmasOverlay initialEnabled={isChristmasMode} />
     <slot />
     {(!settings?.generalTexts?.isCanvaCatalogsMode) && (
       <>

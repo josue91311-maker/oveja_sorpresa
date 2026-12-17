@@ -278,9 +278,167 @@ h1, h2, h3, h4, h5, h6, .brand-title {
   .hero-aura-drift,
   .hero-halo-spin,
   .hero-cta-shimmer::after,
-  .hero-text-gradient {
+  .hero-text-gradient,
+  .xmas-bulb-a,
+  .xmas-bulb-b,
+  .xmas-ornament-sway,
+  .xmas-ornament-sway-alt,
+  .xmas-star6-glow,
+  .xmas-flake,
+  body.christmas-mode .brand-logo-wrap {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* =========================================================
+   Modo Navideño — Boutique Pastel Lilac, Rose & Gold
+   (Solo visible cuando body tiene la clase .christmas-mode)
+   ========================================================= */
+.christmas-only {
+  display: none;
+}
+
+body.christmas-mode .christmas-only {
+  display: block;
+}
+
+body.christmas-mode .christmas-only-flex {
+  display: flex;
+}
+
+.christmas-only-flex {
+  display: none;
+}
+
+@keyframes xmasBulbTwinkleA {
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px currentColor) brightness(1.12);
+    transform: scale(1.06);
+  }
+  50% {
+    opacity: 0.48;
+    filter: drop-shadow(0 0 1px currentColor) brightness(0.92);
+    transform: scale(0.95);
+  }
+}
+
+@keyframes xmasBulbTwinkleB {
+  0%, 100% {
+    opacity: 0.5;
+    filter: drop-shadow(0 0 1px currentColor) brightness(0.92);
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 7px currentColor) brightness(1.15);
+    transform: scale(1.08);
+  }
+}
+
+@keyframes xmasOrnamentSway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes xmasOrnamentSwayAlt {
+  0%, 100% {
+    transform: rotate(3.5deg);
+  }
+  50% {
+    transform: rotate(-3.5deg);
+  }
+}
+
+@keyframes xmasStar6Glow {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 5px rgba(229, 170, 50, 0.7));
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.16) rotate(15deg);
+    filter: drop-shadow(0 0 12px rgba(246, 196, 83, 0.95));
+    opacity: 1;
+  }
+}
+
+@keyframes xmasSnowFall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.78;
+  }
+  85% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(26px, 108vh, 0) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes xmasLogoFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(-2deg) scale(1);
+    box-shadow: 0 0 0 2px rgba(217, 107, 145, 0.35), 0 4px 14px rgba(154, 128, 189, 0.25);
+  }
+  50% {
+    transform: translateY(-2px) rotate(2.5deg) scale(1.04);
+    box-shadow: 0 0 0 3px rgba(229, 170, 50, 0.45), 0 8px 20px rgba(217, 107, 145, 0.28);
+  }
+}
+
+.xmas-bulb-a {
+  animation: xmasBulbTwinkleA 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.xmas-bulb-b {
+  animation: xmasBulbTwinkleB 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.xmas-ornament-sway {
+  transform-origin: top center;
+  animation: xmasOrnamentSway 4.8s ease-in-out infinite;
+}
+
+.xmas-ornament-sway-alt {
+  transform-origin: top center;
+  animation: xmasOrnamentSwayAlt 5.6s ease-in-out infinite;
+}
+
+.xmas-star6-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmasStar6Glow 3.2s ease-in-out infinite;
+}
+
+.xmas-flake {
+  position: fixed;
+  top: -10vh;
+  pointer-events: none;
+  animation: xmasSnowFall linear infinite;
+  will-change: transform, opacity;
+}
+
+body.christmas-mode .brand-logo-wrap {
+  animation: xmasLogoFloat 4.2s ease-in-out infinite;
+  border-color: rgba(229, 170, 50, 0.55) !important;
+}
+
+body.christmas-mode #canvaHeroBannerContainer {
+  border-color: #E7D2F4;
+  box-shadow: 0 14px 36px -10px rgba(154, 128, 189, 0.18), 0 0 0 1px rgba(229, 170, 50, 0.18);
 }

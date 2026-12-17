@@ -1,0 +1,196 @@
+---
+interface Props {
+  initialEnabled?: boolean;
+}
+
+const { initialEnabled = false } = Astro.props;
+
+// Exact 6-pointed star polygon (12 vertices: 6 outer tips, 6 inner valleys, centered at 50,50)
+const STAR_6_POINTS =
+  '50,5 60,32.7 89,27.5 70,50 89,72.5 60,67.3 50,95 40,67.3 11,72.5 30,50 11,27.5 40,32.7';
+
+// Twinkling garland bulbs across the top (pastel lilac, rose pink, warm gold, soft cream)
+const bulbs = [
+  { x: 40, y: 15, color: '#F6C453', cls: 'xmas-bulb-a', delay: '0s' },
+  { x: 110, y: 24, color: '#D96B91', cls: 'xmas-bulb-b', delay: '0.3s' },
+  { x: 185, y: 16, color: '#BFA8DC', cls: 'xmas-bulb-a', delay: '0.6s' },
+  { x: 265, y: 23, color: '#F6C453', cls: 'xmas-bulb-b', delay: '0.9s' },
+  { x: 345, y: 15, color: '#F472B6', cls: 'xmas-bulb-a', delay: '0.2s' },
+  { x: 430, y: 24, color: '#9A80BD', cls: 'xmas-bulb-b', delay: '0.5s' },
+  { x: 515, y: 16, color: '#F6C453', cls: 'xmas-bulb-a', delay: '0.8s' },
+  { x: 600, y: 24, color: '#D96B91', cls: 'xmas-bulb-b', delay: '0.1s' },
+  { x: 685, y: 16, color: '#BFA8DC', cls: 'xmas-bulb-a', delay: '0.4s' },
+  { x: 770, y: 23, color: '#F6C453', cls: 'xmas-bulb-b', delay: '0.7s' },
+  { x: 855, y: 15, color: '#F472B6', cls: 'xmas-bulb-a', delay: '1.0s' },
+  { x: 940, y: 24, color: '#9A80BD', cls: 'xmas-bulb-b', delay: '0.3s' },
+  { x: 1025, y: 16, color: '#F6C453', cls: 'xmas-bulb-a', delay: '0.6s' },
+  { x: 1110, y: 24, color: '#D96B91', cls: 'xmas-bulb-b', delay: '0.9s' },
+  { x: 1170, y: 15, color: '#BFA8DC', cls: 'xmas-bulb-a', delay: '0.2s' },
+];
+
+// Gentle snowfall & 6-pointed golden sparkles (lightweight CSS particles)
+const flakes = [
+  { left: '4%', size: 11, dur: '11s', delay: '-2s', type: 'star6', color: '#E5AA32', mobile: true },
+  { left: '12%', size: 7, dur: '14s', delay: '-6s', type: 'dot', color: '#C7A2E8', mobile: true },
+  { left: '22%', size: 9, dur: '12s', delay: '-1s', type: 'dot', color: '#F472B6', mobile: false },
+  { left: '31%', size: 10, dur: '15s', delay: '-9s', type: 'star6', color: '#E5AA32', mobile: true },
+  { left: '42%', size: 6, dur: '13s', delay: '-4s', type: 'dot', color: '#DFB8F2', mobile: false },
+  { left: '53%', size: 11, dur: '16s', delay: '-7s', type: 'star6', color: '#D96B91', mobile: true },
+  { left: '64%', size: 7, dur: '11.5s', delay: '-3s', type: 'dot', color: '#F6C453', mobile: false },
+  { left: '74%', size: 10, dur: '14.5s', delay: '-10s', type: 'star6', color: '#9A80BD', mobile: true },
+  { left: '84%', size: 8, dur: '12.5s', delay: '-5s', type: 'dot', color: '#F472B6', mobile: false },
+  { left: '93%', size: 11, dur: '13.5s', delay: '-8s', type: 'star6', color: '#E5AA32', mobile: true },
+];
+---
+
+<!-- Global Christmas Mode Decorations (Only shown when body.christmas-mode is active) -->
+<div class="christmas-only pointer-events-none select-none" aria-hidden="true">
+
+  <!-- 1. Top Twinkling Christmas String Lights Garland -->
+  <div class="fixed top-0 left-0 right-0 z-40 overflow-hidden h-9 sm:h-10 pointer-events-none">
+    <svg
+      class="w-full h-full min-w-[720px]"
+      viewBox="0 0 1200 42"
+      preserveAspectRatio="none"
+      fill="none"
+    >
+      <!-- Delicate scalloped pastel-gold wire -->
+      <path
+        d="M0,4 Q100,26 200,8 Q300,26 400,8 Q500,26 600,8 Q700,26 800,8 Q900,26 1000,8 Q1100,26 1200,4"
+        stroke="#C7A2E8"
+        stroke-opacity="0.6"
+        stroke-width="1.6"
+      />
+      {bulbs.map((b) => (
+        <g class={b.cls} style={`animation-delay: ${b.delay}; color: ${b.color};`}>
+          <!-- Mini gold socket -->
+          <rect x={b.x - 2.5} y={b.y - 4} width="5" height="4" rx="1" fill="#D4AF37" />
+          <!-- Glowing bulb -->
+          <ellipse cx={b.x} cy={b.y + 4} rx="4.5" ry="6.2" fill={b.color} />
+          <!-- Tiny specular highlight -->
+          <ellipse cx={b.x - 1.3} cy={b.y + 2.5} rx="1.2" ry="2.2" fill="#FFFFFF" fill-opacity="0.7" />
+        </g>
+      ))}
+    </svg>
+  </div>
+
+  <!-- 2. Gentle Snowfall & 6-Pointed Sparkles -->
+  <div class="fixed inset-0 z-30 overflow-hidden pointer-events-none">
+    {flakes.map((f) => (
+      <div
+        class={`xmas-flake ${f.mobile ? 'block' : 'hidden sm:block'}`}
+        style={`left: ${f.left}; animation-duration: ${f.dur}; animation-delay: ${f.delay};`}
+      >
+        {f.type === 'star6' ? (
+          <svg width={f.size} height={f.size} viewBox="0 0 100 100" fill={f.color} opacity="0.7">
+            <polygon points={STAR_6_POINTS} />
+          </svg>
+        ) : (
+          <span
+            class="block rounded-full"
+            style={`width: ${f.size}px; height: ${f.size}px; background: radial-gradient(circle, #ffffff 10%, ${f.color} 90%); opacity: 0.65; box-shadow: 0 0 6px ${f.color};`}
+          />
+        )}
+      </div>
+    ))}
+  </div>
+
+  <!-- 3. Bottom-Left Boutique Pastel Christmas Tree with 6-Pointed Star -->
+  <div class="fixed bottom-2 left-2 sm:bottom-4 sm:left-4 z-30 pointer-events-none opacity-85 sm:opacity-90">
+    <svg class="w-14 h-20 sm:w-20 sm:h-28 drop-shadow-sm" viewBox="0 0 100 140" fill="none">
+      <defs>
+        <linearGradient id="xmasTreeGradL" x1="50" y1="22" x2="50" y2="122" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#D8B4F8" />
+          <stop offset="55%" stop-color="#B08ED6" />
+          <stop offset="100%" stop-color="#8A5BC4" />
+        </linearGradient>
+      </defs>
+      <!-- Trunk -->
+      <rect x="44" y="118" width="12" height="16" rx="3" fill="#D4AF37" fill-opacity="0.75" />
+      <!-- Layered scalloped tree body -->
+      <path d="M50 26 L72 60 L61 60 L78 90 L66 90 L84 120 L16 120 L34 90 L22 90 L39 60 L28 60 Z" fill="url(#xmasTreeGradL)" />
+      <!-- Delicate gold garland ribbons -->
+      <path d="M36 56 Q50 64 64 56" stroke="#F6C453" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.85" />
+      <path d="M29 84 Q50 94 71 84" stroke="#F6C453" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.85" />
+      <path d="M23 111 Q50 121 77 111" stroke="#F6C453" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.85" />
+      <!-- Mini Christmas balls (bolas de navidad) on tree -->
+      <circle cx="44" cy="54" r="3.4" fill="#F472B6" class="xmas-bulb-a" />
+      <circle cx="57" cy="68" r="3.6" fill="#F6C453" class="xmas-bulb-b" />
+      <circle cx="38" cy="82" r="3.5" fill="#FFF7ED" class="xmas-bulb-a" />
+      <circle cx="62" cy="96" r="3.8" fill="#D96B91" class="xmas-bulb-b" />
+      <circle cx="45" cy="108" r="3.5" fill="#F6C453" class="xmas-bulb-a" />
+      <!-- 6-Pointed Star on top -->
+      <g class="xmas-star6-glow" transform="translate(36, 4) scale(0.28)">
+        <polygon points={STAR_6_POINTS} fill="#F6C453" stroke="#FFFBEB" stroke-width="4" />
+      </g>
+    </svg>
+  </div>
+
+</div>
+
+<script is:inline define:vars={{ initialEnabled }}>
+  (function initChristmasMode() {
+    const XMAS_LOGO = '/images/LOGO_NAVIDAD.jpg';
+
+    function applyChristmasMode(enabled) {
+      const isOn = enabled !== false && enabled !== 'false';
+      document.body.classList.toggle('christmas-mode', isOn);
+
+      document.querySelectorAll('img[data-brand-logo="true"]').forEach((img) => {
+        if (!img.dataset.normalSrc) {
+          img.dataset.normalSrc = img.getAttribute('src') || '/images/LOGO.jpg';
+        }
+        const targetSrc = isOn ? XMAS_LOGO : img.dataset.normalSrc;
+        if (img.getAttribute('src') !== targetSrc) {
+          img.src = targetSrc;
+        }
+      });
+    }
+
+    window.applyChristmasMode = applyChristmasMode;
+
+    // Apply initial build-time state immediately
+    applyChristmasMode(initialEnabled);
+
+    // Live sync from API or Supabase so toggling in Admin updates immediately without rebuild
+    (async function syncChristmasLive() {
+      try {
+        let liveSettings = null;
+        try {
+          const res = await fetch((window.PUBLIC_API_URL || '') + '/api/settings');
+          if (res.ok) {
+            const json = await res.json();
+            liveSettings = json.data;
+          }
+        } catch (e) {}
+
+        if (!liveSettings || !liveSettings.generalTexts) {
+          try {
+            const sbUrl = 'https://smxqqetxawatlnrttapw.supabase.co/rest/v1/BusinessSettings?select=*';
+            const anon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteHFxZXR4YXdhdGxucnR0YXB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1NzY2OTUsImV4cCI6MjEwNTE1MjY5NX0.ylCqYbxeswEWkuDZLdUGQzZNotxA5GCRaICeleyOxpQ';
+            const sbRes = await fetch(sbUrl, {
+              headers: { apikey: anon, Authorization: 'Bearer ' + anon },
+            });
+            if (sbRes.ok) {
+              const arr = await sbRes.json();
+              if (arr && arr[0]) {
+                liveSettings = {
+                  ...arr[0],
+                  generalTexts:
+                    typeof arr[0].generalTexts === 'string'
+                      ? JSON.parse(arr[0].generalTexts)
+                      : arr[0].generalTexts,
+                };
+              }
+            }
+          } catch (e) {}
+        }
+
+        const gt = liveSettings?.generalTexts;
+        if (gt && typeof gt.isChristmasMode !== 'undefined') {
+          applyChristmasMode(gt.isChristmasMode);
+        }
+      } catch (e) {}
+    })();
+  })();
+</script>
