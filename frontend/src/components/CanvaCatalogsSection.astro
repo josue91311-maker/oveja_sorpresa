@@ -274,7 +274,7 @@ const agendaWaMessage = "¡Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 
           </h1>
 
           <p class="hero-fade-up hero-delay-3 text-xs sm:text-sm lg:text-base text-[#6B5F7A] font-medium max-w-md mx-auto lg:mx-0">
-            Stock limitado · Dedicatoria gratis · Envíos a todo el país
+            Dedicatoria gratis · Envíos a todo el país
           </p>
         </div>
 
@@ -473,7 +473,7 @@ const agendaWaMessage = "¡Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 
       })}
 
       <!-- Decorative Right Side (Logo Oficial Ovejita) -->
-      <div class={`${catalogs.length === 4 ? 'hidden lg:flex' : 'flex'} flex-col items-center justify-center p-6 text-center select-none`}>
+      <div id="canvaLogoCard" class={`${catalogs.length === 4 ? 'hidden lg:flex' : 'flex'} flex-col items-center justify-center p-6 text-center select-none`}>
         <div class="relative group p-6 rounded-3xl bg-white border border-purple-100 shadow-xs flex flex-col items-center justify-center gap-3.5 max-w-[240px] transition-all hover:scale-105 hover:shadow-md w-full">
           <div class="w-24 h-24 rounded-2xl overflow-hidden border border-purple-100/90 shadow-2xs p-1 bg-white flex items-center justify-center">
             <img
@@ -543,15 +543,104 @@ const agendaWaMessage = "¡Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 
         }
 
         const cats = liveSettings?.generalTexts?.canvaCatalogs;
+        const livePalettes = [
+          { primary: '#D96B91', background: '#FFF4F7', border: '#F4D5E0', iconBackground: '#F9DDE8', icon: '#D96B91', text: '#2B2130' },
+          { primary: '#4C96D7', background: '#F1F7FD', border: '#D6E7F7', iconBackground: '#DDECF9', icon: '#4C96D7', text: '#202532' },
+          { primary: '#E5AA32', background: '#FFF9ED', border: '#F3DFC0', iconBackground: '#FFF0C8', icon: '#E5AA32', text: '#302820' },
+          { primary: '#8A5BC4', background: '#F8F1FC', border: '#E5D5F2', iconBackground: '#EDE0F8', icon: '#8A5BC4', text: '#2B2032' },
+          { primary: '#10B981', background: '#F0FDF4', border: '#A7F3D0', iconBackground: '#D1FAE5', icon: '#10B981', text: '#064E3B' },
+          { primary: '#F59E0B', background: '#FFFBEB', border: '#FDE68A', iconBackground: '#FEF3C7', icon: '#F59E0B', text: '#78350F' },
+          { primary: '#EC4899', background: '#FDF2F8', border: '#FBCFE8', iconBackground: '#FCE7F3', icon: '#EC4899', text: '#831843' },
+          { primary: '#6366F1', background: '#F5F7FF', border: '#C7D2FE', iconBackground: '#EEF2FF', icon: '#6366F1', text: '#312E81' },
+        ];
+        const liveIcons = [
+          '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />',
+          '<path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H4.5a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />',
+          '<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />',
+          '<path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />',
+          '<path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />',
+        ];
+        const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
         if (Array.isArray(cats) && cats.length > 0) {
+          const gridEl = document.getElementById('catalogos-grid');
+          const logoCardEl = document.getElementById('canvaLogoCard');
+          const visibleCount = cats.filter((c) => c && !c.hidden).length;
+
+          // Compute live WhatsApp number for newly created cards
+          let liveWa = String(liveSettings?.whatsappNumber || liveSettings?.generalTexts?.whatsappNumber || liveSettings?.contactNumber || '51992750599').replace(/\D/g, '');
+          if (liveWa.length === 9 && liveWa.startsWith('9')) liveWa = '51' + liveWa;
+
           cats.forEach((cat, idx) => {
             if (!cat) return;
-            const cardEl = document.querySelector(`[data-catalog-card="${idx}"]`);
+            const cleanTitle = (cat.title || `Catálogo ${idx + 1}`).replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}\u{1F1E0}-\u{1F1FF}]/gu, '').trim();
+            const imgUrl = cat.imageUrl || `/images/catalogos/catalogo_${(idx % 4) + 1}.png`;
+            const catUrl = cat.url || '#';
+            const waMsg = cat.waMessage || `Hola Ovejita Sorpresas, vi su catálogo de ${cleanTitle} y deseo más información.`;
+            const isWide = visibleCount === 4 && idx === 3;
+
+            let cardEl = document.querySelector(`[data-catalog-card="${idx}"]`);
+
+            // Dynamically create new cards added from Admin that weren't in the static build
+            if (!cardEl && gridEl) {
+              const pal = livePalettes[idx % livePalettes.length];
+              const customColor = cat.color || cat.colors?.primary;
+              const colors = cat.colors || (customColor ? { ...pal, primary: customColor, icon: customColor } : pal);
+              const iconSvg = liveIcons[idx % liveIcons.length];
+
+              cardEl = document.createElement('div');
+              cardEl.setAttribute('data-catalog-card', String(idx));
+              cardEl.className = `relative rounded-3xl overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 group flex flex-col justify-between border ${isWide ? 'lg:col-span-2' : ''} ${cat.hidden ? 'hidden' : ''}`;
+              cardEl.style.borderColor = colors.border;
+              cardEl.style.backgroundColor = colors.background;
+
+              cardEl.innerHTML = `
+                <div class="relative overflow-hidden pt-6 sm:pt-8 px-4 flex items-center justify-center min-h-[220px] sm:min-h-[260px]" style="background-color: ${colors.background};">
+                  <img data-catalog-img="${idx}" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cleanTitle)}" class="max-h-44 sm:max-h-52 w-auto object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-300 relative z-10 rounded-xl" loading="lazy" />
+                  <div class="absolute -bottom-1 left-0 right-0 w-full overflow-hidden leading-none z-20 pointer-events-none">
+                    <svg class="relative block w-full h-8 sm:h-10 text-white" viewBox="0 0 1200 120" preserveAspectRatio="none" fill="currentColor">
+                      <path d="M0,50 C320,120 520,10 1200,65 L1200,120 L0,120 Z"></path>
+                    </svg>
+                  </div>
+                </div>
+                <div class="bg-white px-6 pb-6 pt-2 rounded-b-3xl relative z-30 flex flex-col justify-between flex-1">
+                  <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 -mt-6 mb-3 shadow-xs border border-white" style="background-color: ${colors.iconBackground}; color: ${colors.icon};">
+                    <svg class="w-5 h-5 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">${iconSvg}</svg>
+                  </div>
+                  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mt-auto">
+                    <div>
+                      <h3 data-catalog-title="${idx}" class="text-lg sm:text-xl font-brand font-bold leading-snug" style="color: ${colors.text};">${escapeHtml(cleanTitle)}</h3>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 pt-2 sm:pt-0">
+                      <a data-catalog-link="${idx}" href="${escapeHtml(catUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-bold text-white shadow-xs hover:opacity-95 transition-all whitespace-nowrap active:scale-95 group/btn" style="background-color: ${colors.primary};">
+                        <span>Ver catálogo</span>
+                        <span class="group-hover/btn:translate-x-0.5 transition-transform">→</span>
+                      </a>
+                      <a data-catalog-wa="${idx}" href="https://wa.me/${liveWa}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="w-9 h-9 rounded-full border border-slate-200 hover:border-[#9A80BD] bg-slate-50 hover:bg-white flex items-center justify-center text-slate-500 hover:text-[#9A80BD] transition-all shrink-0 shadow-2xs" title="Pedir o consultar por WhatsApp">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"></path></svg>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              `;
+
+              if (logoCardEl) {
+                gridEl.insertBefore(cardEl, logoCardEl);
+              } else {
+                gridEl.appendChild(cardEl);
+              }
+              return;
+            }
+
             if (cardEl) {
               if (cat.hidden) {
                 cardEl.classList.add('hidden');
               } else {
                 cardEl.classList.remove('hidden');
+              }
+              if (idx === 3) {
+                if (isWide) cardEl.classList.add('lg:col-span-2');
+                else cardEl.classList.remove('lg:col-span-2');
               }
             }
             if (cat.imageUrl) {
@@ -562,11 +651,8 @@ const agendaWaMessage = "¡Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 
             }
             if (cat.title) {
               const titleEl = document.querySelector(`[data-catalog-title="${idx}"]`);
-              if (titleEl) {
-                const cleanTitle = cat.title.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}\u{1F1E0}-\u{1F1FF}]/gu, '').trim();
-                if (titleEl.textContent.trim() !== cleanTitle) {
-                  titleEl.textContent = cleanTitle;
-                }
+              if (titleEl && titleEl.textContent.trim() !== cleanTitle) {
+                titleEl.textContent = cleanTitle;
               }
             }
             if (cat.url) {
@@ -576,6 +662,25 @@ const agendaWaMessage = "¡Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 
               }
             }
           });
+
+          // Hide any pre-rendered static cards beyond the live catalog count
+          document.querySelectorAll('[data-catalog-card]').forEach((el) => {
+            const idxNum = parseInt(el.getAttribute('data-catalog-card') || '0', 10);
+            if (idxNum >= cats.length) {
+              el.classList.add('hidden');
+            }
+          });
+
+          // Adjust decorative logo card visibility for balanced grid rows
+          if (logoCardEl) {
+            if (visibleCount === 4) {
+              logoCardEl.classList.add('hidden', 'lg:flex');
+              logoCardEl.classList.remove('flex');
+            } else {
+              logoCardEl.classList.remove('hidden');
+              logoCardEl.classList.add('flex');
+            }
+          }
         }
 
         // Live WhatsApp Number Sync

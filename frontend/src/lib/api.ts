@@ -61,7 +61,7 @@ const FALLBACK_SETTINGS = {
     ],
     canvaHeroTag: 'Nueva Edición Limitada · 2027',
     canvaHeroTitle: 'Tu nueva Agenda 2027',
-    canvaHeroSubtitle: 'Stock limitado · Dedicatoria gratis · Envíos a todo el país',
+    canvaHeroSubtitle: 'Dedicatoria gratis · Envíos a todo el país',
     canvaHeroImageUrl: '/images/catalogos/agenda-2027-hero.jpg',
     hideCanvaHeroOnMobile: false,
     announcementText: 'Ediciones con propósito · Dedicatoria & personalización',
