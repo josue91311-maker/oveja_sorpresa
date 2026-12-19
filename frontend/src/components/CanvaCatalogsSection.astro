@@ -618,14 +618,14 @@ const agendaReserveHref =
           }
 
           // Live sync Agenda 2027 "Reservar ahora" button link (Admin configured URL -> fallback to Navidad catalog)
-          const agendaBtnEl = document.querySelector('[data-agenda-wa="true"]');
-          if (agendaBtnEl) {
+          const agendaBtnEls = document.querySelectorAll('[data-agenda-wa="true"], [data-agenda-mascot-link="true"]');
+          if (agendaBtnEls.length > 0) {
             const customUrl = typeof gt.agendaReserveUrl === 'string' ? gt.agendaReserveUrl.trim() : '';
             const liveCats = Array.isArray(gt.canvaCatalogs) ? gt.canvaCatalogs : [];
             const liveNavidad = liveCats.find((c) => c && (/navidad/i.test(c.title || '') || /navidad/i.test(c.url || '')));
             const targetAgendaUrl = customUrl || (liveNavidad && liveNavidad.url ? liveNavidad.url : '');
             if (targetAgendaUrl) {
-              agendaBtnEl.setAttribute('href', targetAgendaUrl);
+              agendaBtnEls.forEach((el) => el.setAttribute('href', targetAgendaUrl));
             }
           }
         }
@@ -826,6 +826,225 @@ const agendaReserveHref =
       stage.addEventListener('pointerleave', () => {
         card.style.transform = '';
       });
+    })();
+  </script>
+
+  <!-- Discreet Scroll-Following Ovejita Mascot (Shows Agenda 2027 on scroll) -->
+  <style is:inline>
+    .ovejita-mascot-wrap {
+      position: fixed;
+      left: 8px;
+      bottom: 14px;
+      z-index: 42;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      pointer-events: none;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      transform: translateX(-14%) scale(1);
+      opacity: 0.9;
+    }
+    @media (min-width: 640px) {
+      .ovejita-mascot-wrap {
+        left: 14px;
+        bottom: 18px;
+      }
+    }
+    .ovejita-mascot-wrap.is-scrolling-down {
+      transform: translateX(6px) translateY(-6px) scale(1.18);
+      opacity: 1;
+    }
+    .ovejita-mascot-wrap.is-scrolling-up {
+      transform: translateX(6px) translateY(2px) scale(1.18);
+      opacity: 1;
+    }
+    .ovejita-mascot-wrap:hover {
+      transform: translateX(6px) translateY(-4px) scale(1.2);
+      opacity: 1;
+    }
+    .ovejita-mascot-link {
+      pointer-events: auto;
+      position: relative;
+      display: block;
+      width: 56px;
+      cursor: pointer;
+      filter: drop-shadow(0 8px 16px rgba(92, 62, 130, 0.22));
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: ovejitaIdleBreathe 4.2s ease-in-out infinite;
+    }
+    @media (min-width: 640px) {
+      .ovejita-mascot-link {
+        width: 68px;
+      }
+    }
+    .ovejita-mascot-wrap.is-scrolling-down .ovejita-mascot-link {
+      animation: none;
+      transform: rotate(6deg);
+    }
+    .ovejita-mascot-wrap.is-scrolling-up .ovejita-mascot-link {
+      animation: none;
+      transform: rotate(-6deg);
+    }
+    .ovejita-mascot-bubble {
+      pointer-events: auto;
+      margin-bottom: 4px;
+      margin-left: 4px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #e5d5f2;
+      color: #6b4e9b;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(138, 91, 196, 0.16);
+      opacity: 0;
+      transform: translateY(6px) scale(0.88);
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ovejita-mascot-wrap.is-scrolling-down .ovejita-mascot-bubble,
+    .ovejita-mascot-wrap.is-scrolling-up .ovejita-mascot-bubble,
+    .ovejita-mascot-wrap:hover .ovejita-mascot-bubble {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .ovejita-mascot-close {
+      pointer-events: auto;
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2d8ee;
+      color: #7c6b92;
+      font-size: 11px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+    .ovejita-mascot-wrap:hover .ovejita-mascot-close {
+      opacity: 1;
+    }
+    .ovejita-mascot-close:hover {
+      background: #f5ecff;
+      color: #4c2d7a;
+    }
+    @keyframes ovejitaIdleBreathe {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-3px) rotate(-1.5deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ovejita-mascot-link {
+        animation: none;
+      }
+    }
+  </style>
+
+  <div id="ovejitaScrollMascot" class="ovejita-mascot-wrap" aria-label="Ovejita mostrando Agenda 2027">
+    <a
+      data-agenda-mascot-link="true"
+      href={agendaReserveHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="ovejita-mascot-bubble"
+    >
+      ✨ Agenda 2027
+    </a>
+    <div class="relative">
+      <a
+        data-agenda-mascot-link="true"
+        href={agendaReserveHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="ovejita-mascot-link"
+        title="Ver Agenda 2027"
+      >
+        <img
+          src="/images/catalogos/ovejita-agenda-navidad.png"
+          alt="Ovejita Sorpresas mostrando la Agenda 2027"
+          class="w-full h-auto block select-none"
+          loading="lazy"
+          draggable="false"
+        />
+      </a>
+      <button
+        id="ovejitaMascotClose"
+        type="button"
+        class="ovejita-mascot-close"
+        aria-label="Ocultar ovejita"
+        title="Ocultar"
+      >
+        ×
+      </button>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function initOvejitaScrollMascot() {
+      const wrap = document.getElementById('ovejitaScrollMascot');
+      const closeBtn = document.getElementById('ovejitaMascotClose');
+      if (!wrap) return;
+
+      try {
+        if (sessionStorage.getItem('ovejita_mascot_hidden') === '1') {
+          wrap.style.display = 'none';
+          return;
+        }
+      } catch {}
+
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          wrap.style.display = 'none';
+          try {
+            sessionStorage.setItem('ovejita_mascot_hidden', '1');
+          } catch {}
+        });
+      }
+
+      let lastY = window.scrollY || 0;
+      let idleTimer = null;
+      let ticking = false;
+
+      function onScrollFrame() {
+        const currentY = window.scrollY || 0;
+        const delta = currentY - lastY;
+
+        if (Math.abs(delta) > 3) {
+          wrap.classList.remove('is-scrolling-down', 'is-scrolling-up');
+          wrap.classList.add(delta > 0 ? 'is-scrolling-down' : 'is-scrolling-up');
+
+          if (idleTimer) clearTimeout(idleTimer);
+          idleTimer = setTimeout(function () {
+            wrap.classList.remove('is-scrolling-down', 'is-scrolling-up');
+          }, 1250);
+        }
+
+        lastY = currentY;
+        ticking = false;
+      }
+
+      window.addEventListener(
+        'scroll',
+        function () {
+          if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(onScrollFrame);
+          }
+        },
+        { passive: true }
+      );
     })();
   </script>
 <!-- Canva Catalogs v2 - live sync from Supabase -->

@@ -251,11 +251,20 @@ const isChristmasMode =
             return;
           }
 
-          // Agenda 2027 Hero CTA
+          // Agenda 2027 Hero CTA or Floating Ovejita Mascot
           if (target.getAttribute('data-agenda-wa') === 'true') {
             sendTrack({
               key: 'agenda:reservar',
               label: 'Agenda 2027 · Botón Reservar',
+              category: 'agenda',
+              url: href,
+            });
+            return;
+          }
+          if (target.getAttribute('data-agenda-mascot-link') === 'true') {
+            sendTrack({
+              key: 'agenda:ovejita-flotante',
+              label: 'Agenda 2027 · Ovejita Flotante',
               category: 'agenda',
               url: href,
             });
