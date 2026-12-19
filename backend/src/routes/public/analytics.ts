@@ -3,7 +3,8 @@ import { prisma } from '../../lib/prisma';
 
 export const publicAnalyticsRouter = Router();
 
-export const ANALYTICS_ROW_ID = 'analytics';
+export const ANALYTICS_ROW_ID = 'site-analytics';
+const LEGACY_SETTINGS_ANALYTICS_ID = 'analytics';
 
 export type AnalyticsCategory = 'catalog' | 'whatsapp' | 'agenda' | 'social' | 'page' | 'other';
 
@@ -51,18 +52,38 @@ export function emptyAnalyticsStore(): AnalyticsStore {
 }
 
 export async function readAnalyticsStore(): Promise<AnalyticsStore> {
-  const row = await prisma.businessSettings.findUnique({
+  // Clean up legacy BusinessSettings(id='analytics') row if present and migrate its data
+  let legacyJson: string | null = null;
+  try {
+    const legacyRow = await prisma.businessSettings.findUnique({
+      where: { id: LEGACY_SETTINGS_ANALYTICS_ID },
+    });
+    if (legacyRow) {
+      legacyJson = legacyRow.generalTexts || null;
+      await prisma.businessSettings.delete({ where: { id: LEGACY_SETTINGS_ANALYTICS_ID } }).catch(() => {});
+    }
+  } catch {
+    // Non-blocking cleanup
+  }
+
+  const row = await prisma.eventConfig.findUnique({
     where: { id: ANALYTICS_ROW_ID },
   });
-  if (!row?.generalTexts) return emptyAnalyticsStore();
+
+  const rawJson = row?.actividadJson || legacyJson;
+  if (!rawJson) return emptyAnalyticsStore();
   try {
-    const parsed = JSON.parse(row.generalTexts);
-    return {
+    const parsed = JSON.parse(rawJson);
+    const store: AnalyticsStore = {
       totalVisits: Number(parsed?.totalVisits) || 0,
       totalClicks: Number(parsed?.totalClicks) || 0,
       items: parsed?.items && typeof parsed.items === 'object' ? parsed.items : {},
       updatedAt: parsed?.updatedAt || new Date().toISOString(),
     };
+    if (!row && legacyJson) {
+      await writeAnalyticsStore(store).catch(() => {});
+    }
+    return store;
   } catch {
     return emptyAnalyticsStore();
   }
@@ -70,13 +91,15 @@ export async function readAnalyticsStore(): Promise<AnalyticsStore> {
 
 export async function writeAnalyticsStore(store: AnalyticsStore): Promise<void> {
   const payload = JSON.stringify(store);
-  await prisma.businessSettings.upsert({
+  await prisma.eventConfig.upsert({
     where: { id: ANALYTICS_ROW_ID },
-    update: { generalTexts: payload },
+    update: { actividadJson: payload },
     create: {
       id: ANALYTICS_ROW_ID,
-      businessName: 'Analytics Store',
-      generalTexts: payload,
+      titulo: 'Site Analytics Store',
+      subtitulo: 'Internal analytics counters',
+      fecha: 'N/A',
+      actividadJson: payload,
     },
   });
 }

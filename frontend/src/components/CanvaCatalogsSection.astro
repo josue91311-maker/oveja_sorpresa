@@ -586,7 +586,7 @@ const agendaReserveHref =
         // 2. Direct Supabase REST fallback if API is not available
         if (!liveSettings || !liveSettings.generalTexts) {
           try {
-            const sbUrl = 'https://smxqqetxawatlnrttapw.supabase.co/rest/v1/BusinessSettings?select=*';
+            const sbUrl = 'https://smxqqetxawatlnrttapw.supabase.co/rest/v1/BusinessSettings?id=eq.main&select=*';
             const anon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteHFxZXR4YXdhdGxucnR0YXB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1NzY2OTUsImV4cCI6MjEwNTE1MjY5NX0.ylCqYbxeswEWkuDZLdUGQzZNotxA5GCRaICeleyOxpQ';
             const sbRes = await fetch(sbUrl, {
               headers: { 'apikey': anon, 'Authorization': 'Bearer ' + anon }

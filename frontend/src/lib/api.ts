@@ -190,7 +190,7 @@ export async function getSettings() {
 
   // Fallback direct to Supabase REST for production / static builds
   try {
-    const supabaseUrl = 'https://smxqqetxawatlnrttapw.supabase.co/rest/v1/BusinessSettings?select=*';
+    const supabaseUrl = 'https://smxqqetxawatlnrttapw.supabase.co/rest/v1/BusinessSettings?id=eq.main&select=*';
     const anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteHFxZXR4YXdhdGxucnR0YXB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1NzY2OTUsImV4cCI6MjEwNTE1MjY5NX0.ylCqYbxeswEWkuDZLdUGQzZNotxA5GCRaICeleyOxpQ';
     const res = await fetch(supabaseUrl, {
       headers: {
