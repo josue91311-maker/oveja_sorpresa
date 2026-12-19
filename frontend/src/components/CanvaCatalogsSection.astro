@@ -829,37 +829,37 @@ const agendaReserveHref =
     })();
   </script>
 
-  <!-- Discreet Scroll-Following Ovejita Mascot (Shows Agenda 2027 on scroll) -->
+  <!-- Discreet Scroll-Following Ovejita Mascot (Left-Middle Edge, Dynamic Arm-Presenting Motion, No Text Bubble) -->
   <style is:inline>
     .ovejita-mascot-wrap {
       position: fixed;
-      left: 8px;
-      bottom: 14px;
+      left: 2px;
+      top: 44%;
       z-index: 42;
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
       pointer-events: none;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
-      transform: translateX(-14%) scale(1);
-      opacity: 0.9;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      transform: translateY(-50%) translateX(-18%) scale(1);
+      opacity: 0.92;
+      will-change: transform;
     }
     @media (min-width: 640px) {
       .ovejita-mascot-wrap {
-        left: 14px;
-        bottom: 18px;
+        left: 8px;
+        top: 45%;
       }
     }
     .ovejita-mascot-wrap.is-scrolling-down {
-      transform: translateX(6px) translateY(-6px) scale(1.18);
+      transform: translateY(calc(-50% - 8px)) translateX(8px) scale(1.24);
       opacity: 1;
     }
     .ovejita-mascot-wrap.is-scrolling-up {
-      transform: translateX(6px) translateY(2px) scale(1.18);
+      transform: translateY(calc(-50% + 6px)) translateX(8px) scale(1.24);
       opacity: 1;
     }
     .ovejita-mascot-wrap:hover {
-      transform: translateX(6px) translateY(-4px) scale(1.2);
+      transform: translateY(-50%) translateX(8px) scale(1.24);
       opacity: 1;
     }
     .ovejita-mascot-link {
@@ -868,9 +868,9 @@ const agendaReserveHref =
       display: block;
       width: 56px;
       cursor: pointer;
-      filter: drop-shadow(0 8px 16px rgba(92, 62, 130, 0.22));
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      animation: ovejitaIdleBreathe 4.2s ease-in-out infinite;
+      filter: drop-shadow(0 10px 18px rgba(92, 62, 130, 0.22));
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+      animation: ovejitaIdleBreathe 4.4s ease-in-out infinite;
     }
     @media (min-width: 640px) {
       .ovejita-mascot-link {
@@ -878,35 +878,42 @@ const agendaReserveHref =
       }
     }
     .ovejita-mascot-wrap.is-scrolling-down .ovejita-mascot-link {
-      animation: none;
-      transform: rotate(6deg);
+      animation: ovejitaPresentBounceDown 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+      filter: drop-shadow(0 14px 24px rgba(138, 91, 196, 0.32));
     }
     .ovejita-mascot-wrap.is-scrolling-up .ovejita-mascot-link {
+      animation: ovejitaPresentBounceUp 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+      filter: drop-shadow(0 14px 24px rgba(138, 91, 196, 0.32));
+    }
+    .ovejita-mascot-wrap:hover .ovejita-mascot-link {
       animation: none;
-      transform: rotate(-6deg);
+      transform: rotate(3deg) scale(1.03);
+      filter: drop-shadow(0 14px 24px rgba(138, 91, 196, 0.34));
     }
-    .ovejita-mascot-bubble {
-      pointer-events: auto;
-      margin-bottom: 4px;
-      margin-left: 4px;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.95);
-      border: 1px solid #e5d5f2;
-      color: #6b4e9b;
-      font-size: 10.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      box-shadow: 0 6px 16px rgba(138, 91, 196, 0.16);
+    .ovejita-frame-base {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: opacity 0.16s ease;
+    }
+    .ovejita-frame-present {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       opacity: 0;
-      transform: translateY(6px) scale(0.88);
-      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.16s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: scale(0.99);
     }
-    .ovejita-mascot-wrap.is-scrolling-down .ovejita-mascot-bubble,
-    .ovejita-mascot-wrap.is-scrolling-up .ovejita-mascot-bubble,
-    .ovejita-mascot-wrap:hover .ovejita-mascot-bubble {
+    .ovejita-mascot-wrap.is-presenting .ovejita-frame-base,
+    .ovejita-mascot-wrap:hover .ovejita-frame-base {
+      opacity: 0;
+    }
+    .ovejita-mascot-wrap.is-presenting .ovejita-frame-present,
+    .ovejita-mascot-wrap:hover .ovejita-frame-present {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: scale(1.02);
     }
     .ovejita-mascot-close {
       pointer-events: auto;
@@ -943,23 +950,30 @@ const agendaReserveHref =
         transform: translateY(-3px) rotate(-1.5deg);
       }
     }
+    @keyframes ovejitaPresentBounceDown {
+      0%, 100% {
+        transform: translateY(0) rotate(4deg);
+      }
+      50% {
+        transform: translateY(-5px) rotate(8deg);
+      }
+    }
+    @keyframes ovejitaPresentBounceUp {
+      0%, 100% {
+        transform: translateY(0) rotate(-3deg);
+      }
+      50% {
+        transform: translateY(-5px) rotate(-7deg);
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       .ovejita-mascot-link {
-        animation: none;
+        animation: none !important;
       }
     }
   </style>
 
   <div id="ovejitaScrollMascot" class="ovejita-mascot-wrap" aria-label="Ovejita mostrando Agenda 2027">
-    <a
-      data-agenda-mascot-link="true"
-      href={agendaReserveHref}
-      target="_blank"
-      rel="noopener noreferrer"
-      class="ovejita-mascot-bubble"
-    >
-      ✨ Agenda 2027
-    </a>
     <div class="relative">
       <a
         data-agenda-mascot-link="true"
@@ -971,10 +985,18 @@ const agendaReserveHref =
       >
         <img
           src="/images/catalogos/ovejita-agenda-navidad.png"
-          alt="Ovejita Sorpresas mostrando la Agenda 2027"
-          class="w-full h-auto block select-none"
-          loading="lazy"
+          alt="Ovejita Sorpresas con Agenda 2027"
+          class="ovejita-frame-base select-none"
+          loading="eager"
           draggable="false"
+        />
+        <img
+          src="/images/catalogos/ovejita-agenda-navidad-present.png"
+          alt="Ovejita Sorpresas mostrando la Agenda 2027"
+          class="ovejita-frame-present select-none"
+          loading="eager"
+          draggable="false"
+          aria-hidden="true"
         />
       </a>
       <button
@@ -1015,7 +1037,25 @@ const agendaReserveHref =
 
       let lastY = window.scrollY || 0;
       let idleTimer = null;
+      let waveInterval = null;
       let ticking = false;
+
+      function startArmGesture() {
+        wrap.classList.add('is-presenting');
+        if (!waveInterval) {
+          waveInterval = setInterval(function () {
+            wrap.classList.toggle('is-presenting');
+          }, 360);
+        }
+      }
+
+      function stopArmGesture() {
+        if (waveInterval) {
+          clearInterval(waveInterval);
+          waveInterval = null;
+        }
+        wrap.classList.remove('is-scrolling-down', 'is-scrolling-up', 'is-presenting');
+      }
 
       function onScrollFrame() {
         const currentY = window.scrollY || 0;
@@ -1024,11 +1064,10 @@ const agendaReserveHref =
         if (Math.abs(delta) > 3) {
           wrap.classList.remove('is-scrolling-down', 'is-scrolling-up');
           wrap.classList.add(delta > 0 ? 'is-scrolling-down' : 'is-scrolling-up');
+          startArmGesture();
 
           if (idleTimer) clearTimeout(idleTimer);
-          idleTimer = setTimeout(function () {
-            wrap.classList.remove('is-scrolling-down', 'is-scrolling-up');
-          }, 1250);
+          idleTimer = setTimeout(stopArmGesture, 1250);
         }
 
         lastY = currentY;
