@@ -168,5 +168,122 @@ const isChristmasMode =
         initAllCarousels();
       }
     </script>
+
+    <!-- Lightweight Link & Catalog Click Analytics Tracker -->
+    <script is:inline>
+      (function initLinkAnalytics() {
+        if (typeof window === 'undefined') return;
+        const rawBase = String(window.PUBLIC_API_URL || '').replace(/\/$/, '');
+        const trackUrl = rawBase.endsWith('/api')
+          ? rawBase + '/analytics/track'
+          : rawBase + '/api/analytics/track';
+
+        function slugifyKey(text) {
+          return String(text || 'link')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 60) || 'link';
+        }
+
+        function sendTrack(payload) {
+          try {
+            const body = JSON.stringify(payload);
+            if (navigator.sendBeacon) {
+              const blob = new Blob([body], { type: 'text/plain;charset=UTF-8' });
+              if (navigator.sendBeacon(trackUrl, blob)) return;
+            }
+            fetch(trackUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body,
+              keepalive: true,
+            }).catch(() => {});
+          } catch {}
+        }
+
+        // 1. Track page visit (once per browser session per path)
+        try {
+          const path = window.location.pathname || '/';
+          const sessionKey = 'oveja_visit_' + path;
+          if (!sessionStorage.getItem(sessionKey)) {
+            sessionStorage.setItem(sessionKey, '1');
+            const pageKey = path === '/' ? 'page:home' : 'page:' + slugifyKey(path);
+            const pageLabel = path === '/' ? 'Portada Principal' : path;
+            sendTrack({ key: pageKey, label: pageLabel, category: 'page', url: path });
+          }
+        } catch {}
+
+        // 2. Delegated click tracking for catalogs, WhatsApp, Agenda 2027, and social links
+        document.addEventListener('click', function (e) {
+          const target = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+          if (!target) return;
+          const href = target.getAttribute('href') || '';
+          if (!href || href.startsWith('#')) return;
+
+          // Catalog main link ("Ver catálogo")
+          const catLinkIdx = target.getAttribute('data-catalog-link');
+          if (catLinkIdx !== null) {
+            const titleEl = document.querySelector('[data-catalog-title="' + catLinkIdx + '"]');
+            const title = (titleEl && titleEl.textContent ? titleEl.textContent.trim() : '') || ('Catálogo ' + (Number(catLinkIdx) + 1));
+            sendTrack({
+              key: 'catalog:' + slugifyKey(title),
+              label: title,
+              category: 'catalog',
+              url: href,
+            });
+            return;
+          }
+
+          // Catalog WhatsApp shortcut
+          const catWaIdx = target.getAttribute('data-catalog-wa');
+          if (catWaIdx !== null) {
+            const titleEl = document.querySelector('[data-catalog-title="' + catWaIdx + '"]');
+            const title = (titleEl && titleEl.textContent ? titleEl.textContent.trim() : '') || ('Catálogo ' + (Number(catWaIdx) + 1));
+            sendTrack({
+              key: 'whatsapp:' + slugifyKey(title),
+              label: title + ' (WhatsApp)',
+              category: 'whatsapp',
+              url: href,
+            });
+            return;
+          }
+
+          // Agenda 2027 Hero CTA
+          if (target.getAttribute('data-agenda-wa') === 'true') {
+            sendTrack({
+              key: 'agenda:whatsapp',
+              label: 'Agenda 2027 · Reservar WhatsApp',
+              category: 'agenda',
+              url: href,
+            });
+            return;
+          }
+
+          // General WhatsApp links
+          if (href.includes('wa.me') || href.includes('api.whatsapp.com')) {
+            sendTrack({
+              key: 'whatsapp:general',
+              label: 'Botón WhatsApp General',
+              category: 'whatsapp',
+              url: href,
+            });
+            return;
+          }
+
+          // Social networks
+          const lower = href.toLowerCase();
+          if (lower.includes('instagram.com')) {
+            sendTrack({ key: 'social:instagram', label: 'Instagram', category: 'social', url: href });
+          } else if (lower.includes('facebook.com')) {
+            sendTrack({ key: 'social:facebook', label: 'Facebook', category: 'social', url: href });
+          } else if (lower.includes('tiktok.com')) {
+            sendTrack({ key: 'social:tiktok', label: 'TikTok', category: 'social', url: href });
+          }
+        }, true);
+      })();
+    </script>
   </body>
 </html>

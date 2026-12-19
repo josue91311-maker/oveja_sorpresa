@@ -16,6 +16,7 @@ import { publicBannersRouter } from './routes/public/banners';
 import { publicSettingsRouter } from './routes/public/settings';
 import { publicDigitalOrdersRouter } from './routes/public/digitalOrders';
 import { publicEventoRouter } from './routes/public/evento';
+import { publicAnalyticsRouter } from './routes/public/analytics';
 
 // Admin routes
 import { adminAuthRouter } from './routes/admin/auth';
@@ -27,6 +28,7 @@ import { adminSettingsRouter } from './routes/admin/settings';
 import { adminImagesRouter } from './routes/admin/images';
 import { adminDigitalRouter } from './routes/admin/digital';
 import { adminPublicationsRouter } from './routes/admin/publications';
+import { adminAnalyticsRouter } from './routes/admin/analytics';
 
 import { errorHandler } from './middleware/errorHandler';
 
@@ -55,6 +57,7 @@ app.use(
 
 app.use(cookieParser());
 app.use(express.json());
+app.use(express.text({ type: 'text/plain' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Helper to safely locate directories whether executing from repo root or backend workspace
@@ -97,6 +100,7 @@ app.use('/api/banners', publicBannersRouter);
 app.use('/api/settings', publicSettingsRouter);
 app.use('/api/digital/orders', publicDigitalOrdersRouter);
 app.use('/api/evento', publicEventoRouter);
+app.use('/api/analytics', publicAnalyticsRouter);
 
 // Mount Admin API
 app.use('/api/admin/auth', adminAuthRouter);
@@ -108,6 +112,7 @@ app.use('/api/admin/settings', adminSettingsRouter);
 app.use('/api/admin/images', adminImagesRouter);
 app.use('/api/admin/digital', adminDigitalRouter);
 app.use('/api/admin/publications', adminPublicationsRouter);
+app.use('/api/admin/analytics', adminAnalyticsRouter);
 
 // Global Error Handler
 app.use(errorHandler);
