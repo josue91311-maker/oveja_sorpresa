@@ -248,6 +248,13 @@ const isChristmasMode =
 const activeLogoUrl = isChristmasMode ? '/images/LOGO_NAVIDAD.jpg' : logoUrl;
 const agendaHeroImageUrl = "/images/catalogos/agenda-2027-hero.jpg";
 const agendaWaMessage = "Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 'En el jardín de tu gracia' en su portada y quiero reservar la mía 😊";
+const navidadCatalog = catalogs.find(
+  (c: any) => /navidad/i.test(c?.title || '') || /navidad/i.test(c?.url || '')
+);
+const agendaReserveHref =
+  (settings?.generalTexts?.agendaReserveUrl || '').trim() ||
+  navidadCatalog?.url ||
+  `https://wa.me/${formattedWhatsapp}?text=${encodeURIComponent(agendaWaMessage)}`;
 ---
 
 <section class="py-6 sm:py-10 lg:py-12 bg-white" id="catalogos-digitales">
@@ -389,7 +396,7 @@ const agendaWaMessage = "Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 'E
             <!-- Primary CTA -->
             <a
               data-agenda-wa="true"
-              href={`https://wa.me/${formattedWhatsapp}?text=${encodeURIComponent(agendaWaMessage)}`}
+              href={agendaReserveHref}
               target="_blank"
               rel="noopener noreferrer"
               class="hero-cta-shimmer relative overflow-hidden inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#8A5BC4] hover:bg-[#7548AE] text-white font-brand font-bold text-sm shadow-floating hover:scale-[1.02] active:scale-95 transition-all duration-300"
@@ -607,6 +614,18 @@ const agendaWaMessage = "Hola Ovejita Sorpresas! 🌸 Vi la nueva Agenda 2027 'E
             } else {
               heroEl.classList.remove('hidden', 'md:block');
               heroEl.classList.add('block');
+            }
+          }
+
+          // Live sync Agenda 2027 "Reservar ahora" button link (Admin configured URL -> fallback to Navidad catalog)
+          const agendaBtnEl = document.querySelector('[data-agenda-wa="true"]');
+          if (agendaBtnEl) {
+            const customUrl = typeof gt.agendaReserveUrl === 'string' ? gt.agendaReserveUrl.trim() : '';
+            const liveCats = Array.isArray(gt.canvaCatalogs) ? gt.canvaCatalogs : [];
+            const liveNavidad = liveCats.find((c) => c && (/navidad/i.test(c.title || '') || /navidad/i.test(c.url || '')));
+            const targetAgendaUrl = customUrl || (liveNavidad && liveNavidad.url ? liveNavidad.url : '');
+            if (targetAgendaUrl) {
+              agendaBtnEl.setAttribute('href', targetAgendaUrl);
             }
           }
         }
