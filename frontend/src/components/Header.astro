@@ -30,7 +30,6 @@ const searchData = (products || []).map((p: any) => ({
   id: p.id,
   name: p.name,
   slug: p.slug,
-  price: Number(p.finalPrice || p.price || 0).toFixed(2),
   category: p.category?.name || 'Colección Especial',
   imageUrl: p.primaryImage?.url || p.images?.[0]?.url || '/images/LOGO.jpg',
   description: `${p.shortDescription || ''} ${p.description || ''}`,
@@ -61,11 +60,11 @@ const searchData = (products || []).map((p: any) => ({
         </span>
       </button>
 
-      <!-- Mobile search button toggle -->
+      <!-- Mobile search button toggle (hidden in Canva Link Mode) -->
       <button
         id="mobileSearchToggle"
         type="button"
-        class="lg:hidden p-2 text-plum hover:text-primary transition-colors rounded-full hover:bg-primary-soft/80"
+        class={`lg:hidden p-2 text-plum hover:text-primary transition-colors rounded-full hover:bg-primary-soft/80 ${isCanvaMode ? 'hidden' : ''}`}
         aria-label="Buscar productos"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -73,9 +72,9 @@ const searchData = (products || []).map((p: any) => ({
         </svg>
       </button>
 
-      <!-- Desktop search container with Live Autocomplete Dropdown -->
+      <!-- Desktop search container with Live Autocomplete Dropdown (hidden in Canva Link Mode) -->
       <div class="hidden lg:flex items-center space-x-3 relative">
-        <div class="relative w-64 xl:w-72" data-purpose="search-container" id="searchContainer">
+        <div class={`relative w-64 xl:w-72 ${isCanvaMode ? 'hidden' : ''}`} data-purpose="search-container" id="searchContainer">
           <input
             id="searchInput"
             class="w-full text-xs font-brand font-medium pl-9 pr-7 py-2 bg-purple-50/60 border border-purple-100 rounded-full focus:ring-2 focus:ring-primary/40 focus:border-primary focus:bg-white focus:outline-none transition-all placeholder:text-purple-300 text-ink"
@@ -127,7 +126,7 @@ const searchData = (products || []).map((p: any) => ({
             </div>
           </div>
         </div>
-        <span class="text-xs text-purple-400 font-brand font-medium italic hidden xl:inline">
+        <span id="headerShippingNotice" class={`text-xs text-purple-400 font-brand font-medium italic ${isCanvaMode ? 'inline' : 'hidden xl:inline'}`}>
           Envíos a todo el país
         </span>
       </div>
@@ -474,6 +473,48 @@ const searchData = (products || []).map((p: any) => ({
 
           clearBtn?.classList.remove('hidden');
 
+          const canvaCatalogsList = Array.isArray(window.__canvaHeaderCatalogs) ? window.__canvaHeaderCatalogs : null;
+
+          if (canvaCatalogsList && canvaCatalogsList.length > 0) {
+            const catMatches = canvaCatalogsList.filter((c) => {
+              return (
+                (c.title || '').toLowerCase().includes(q) ||
+                (c.desc || '').toLowerCase().includes(q)
+              );
+            });
+
+            if (!targetList || !targetDropdown) return;
+            targetDropdown.classList.remove('hidden');
+
+            if (catMatches.length === 0) {
+              targetList.innerHTML = `
+                <div class="p-4 text-center text-xs text-slate-500">
+                  <span class="text-base block mb-1">🌸</span>
+                  No encontramos catálogos con "<strong>${q}</strong>".
+                </div>
+              `;
+              return;
+            }
+
+            targetList.innerHTML = catMatches
+              .map(
+                (c) => `
+              <a href="${c.url}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-2 rounded-xl hover:bg-purple-50/80 transition-colors group">
+                <img src="${c.imageUrl}" alt="${c.title}" class="w-10 h-10 rounded-lg object-contain bg-white p-1 border border-purple-100 shrink-0 shadow-2xs" />
+                <div class="min-w-0 flex-1 text-left">
+                  <span class="text-xs font-brand font-bold text-ink block truncate group-hover:text-primary transition-colors">${c.title}</span>
+                  <div class="flex items-center gap-2 text-[10.5px] text-slate-400">
+                    <span class="text-slate-500 font-medium">Abrir catálogo digital</span>
+                  </div>
+                </div>
+                <span class="text-xs text-primary font-bold pr-1">↗</span>
+              </a>
+            `
+              )
+              .join('');
+            return;
+          }
+
           const matches = products.filter((p) => {
             return (
               p.name.toLowerCase().includes(q) ||
@@ -506,7 +547,6 @@ const searchData = (products || []).map((p: any) => ({
                 <span class="text-xs font-brand font-bold text-ink block truncate group-hover:text-primary transition-colors">${p.name}</span>
                 <div class="flex items-center gap-2 text-[10.5px] text-slate-400">
                   <span class="text-slate-500 font-medium">${p.category}</span>
-                  <span class="text-emerald-600 font-bold font-brand">S/ ${p.price}</span>
                 </div>
               </div>
               <span class="text-xs text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity pr-1">→</span>
@@ -704,7 +744,30 @@ const searchData = (products || []).map((p: any) => ({
           if (!gt) return;
 
           const liveCanvaMode = gt.isCanvaCatalogsMode === true || gt.isCanvaCatalogsMode === 'true';
-          if (!liveCanvaMode) return;
+
+          // Hide search bar completely in Canva Link Mode so no product/price pages leak
+          const desktopSearchEl = document.getElementById('searchContainer');
+          const mobileSearchToggleEl = document.getElementById('mobileSearchToggle');
+          const mobileSearchDrawerEl = document.getElementById('mobileSearchDrawer');
+          const shippingNoticeEl = document.getElementById('headerShippingNotice');
+
+          if (liveCanvaMode) {
+            desktopSearchEl?.classList.add('hidden');
+            mobileSearchToggleEl?.classList.add('hidden');
+            mobileSearchDrawerEl?.classList.add('hidden');
+            if (shippingNoticeEl) {
+              shippingNoticeEl.classList.remove('hidden', 'xl:inline');
+              shippingNoticeEl.classList.add('inline');
+            }
+          } else {
+            desktopSearchEl?.classList.remove('hidden');
+            mobileSearchToggleEl?.classList.remove('hidden');
+            if (shippingNoticeEl) {
+              shippingNoticeEl.classList.remove('inline');
+              shippingNoticeEl.classList.add('hidden', 'xl:inline');
+            }
+            return;
+          }
 
           const activeCats = (Array.isArray(gt.canvaCatalogs) ? gt.canvaCatalogs : []).filter(
             (c) => c && !c.hidden
@@ -716,6 +779,13 @@ const searchData = (products || []).map((p: any) => ({
             String(t || `Catálogo ${i + 1}`)
               .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}\u{1F1E0}-\u{1F1FF}]/gu, '')
               .trim();
+
+          window.__canvaHeaderCatalogs = activeCats.map((cat, idx) => ({
+            title: cleanName(cat.title, idx),
+            desc: cat.desc || '',
+            url: cat.url || '#',
+            imageUrl: cat.imageUrl || `/images/catalogos/catalogo_${(idx % 4) + 1}.png`,
+          }));
           const colors = ['#D96B91', '#4C96D7', '#E5AA32', '#8A5BC4', '#10B981', '#F59E0B', '#EC4899', '#6366F1'];
 
           const triggerEl = document.getElementById('desktopCatalogsTrigger');
